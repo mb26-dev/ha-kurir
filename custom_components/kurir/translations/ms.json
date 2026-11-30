@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir penjejakan bungkusan",
-        "description": "Pilih negara anda. Flash Express dan Shopee Express (SPX) berfungsi tanpa akaun. Kunci eTrackings percuma (pilihan) menambah J&T, Kerry, Thailand Post dan lain-lain, dan digunakan sebagai sandaran apabila Flash Express menyekat permintaan automatik.",
+        "description": "Pilih negara anda. Flash Express, Shopee Express (SPX) dan bungkusan AliExpress (Cainiao) berfungsi tanpa akaun. Kunci eTrackings percuma (pilihan) menambah J&T, Kerry, Thailand Post dan lain-lain, dan digunakan sebagai sandaran apabila Flash Express menyekat permintaan automatik.",
         "data": {
           "country": "Negara",
           "etrackings_api_key": "Kunci API eTrackings (pilihan)",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "Nombor penjejakan",
-          "description": "Nombor penjejakan kurier, cth. SPXTH... atau TH...."
+          "description": "Nombor penjejakan kurier, cth. SPXTH..., TH... atau AP... (AliExpress)."
         },
         "name": {
           "name": "Nama",

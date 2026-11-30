@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir pelacakan paket",
-        "description": "Pilih negara Anda. Flash Express dan Shopee Express (SPX) berfungsi tanpa akun. Kunci eTrackings gratis (opsional) menambahkan J&T, Kerry, Thailand Post, dan lainnya, serta dipakai sebagai cadangan saat Flash Express memblokir permintaan otomatis.",
+        "description": "Pilih negara Anda. Flash Express, Shopee Express (SPX), dan paket AliExpress (Cainiao) berfungsi tanpa akun. Kunci eTrackings gratis (opsional) menambahkan J&T, Kerry, Thailand Post, dan lainnya, serta dipakai sebagai cadangan saat Flash Express memblokir permintaan otomatis.",
         "data": {
           "country": "Negara",
           "etrackings_api_key": "Kunci API eTrackings (opsional)",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "Nomor resi",
-          "description": "Nomor resi kurir, mis. SPXTH... atau TH...."
+          "description": "Nomor resi kurir, mis. SPXTH..., TH... atau AP... (AliExpress)."
         },
         "name": {
           "name": "Nama",

@@ -6,6 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "kurir"
 NAME: Final = "Kurir"
+VERSION: Final = "0.2.0"
 
 CONF_COUNTRY: Final = "country"
 CONF_ETRACKINGS_KEY: Final = "etrackings_api_key"
@@ -50,13 +51,19 @@ FLASH_MAX_BATCH: Final = 20
 
 ETRACKINGS_URL: Final = "https://api.etrackings.com/api/v3/tracks/find"
 
+# Cainiao global tracking (AliExpress parcels), public endpoint of global.cainiao.com.
+CAINIAO_URL: Final = "https://global.cainiao.com/global/detail.json"
+CAINIAO_MAX_BATCH: Final = 10
+
 CARRIER_FLASH: Final = "flash"
 CARRIER_SPX: Final = "spx"
+CARRIER_CAINIAO: Final = "cainiao"
 CARRIER_ETRACKINGS: Final = "etrackings"
 
 CARRIER_NAMES: Final = {
     CARRIER_FLASH: "Flash Express",
     CARRIER_SPX: "Shopee Express",
+    CARRIER_CAINIAO: "Cainiao (AliExpress)",
     CARRIER_ETRACKINGS: "eTrackings",
 }
 

@@ -19,6 +19,7 @@ from .carriers import (
     CourierNotFound,
     TrackResult,
     detect_carrier,
+    fetch_cainiao,
     fetch_etrackings,
     fetch_flash,
     fetch_spx,
@@ -27,6 +28,8 @@ from .carriers import (
 )
 from .quota import quota_period_end, quota_period_start
 from .const import (
+    CAINIAO_MAX_BATCH,
+    CARRIER_CAINIAO,
     CARRIER_FLASH,
     CARRIER_NAMES,
     CARRIER_SPX,
@@ -146,7 +149,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         if not carrier:
             raise ValueError(
                 f"Cannot tell the courier of {tn}; pass carrier "
-                f"(flash, spx, or an eTrackings courier: {', '.join(sorted(ETRACKINGS_COURIERS))})"
+                f"(flash, spx, cainiao, or an eTrackings courier: {', '.join(sorted(ETRACKINGS_COURIERS))})"
             )
         if tn in self.parcels:
             if name:
@@ -347,9 +350,18 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if res:
                 results[tn] = res
 
+        # Cainiao (AliExpress): one batch request for up to 10 numbers, no key.
+        cainiao = [tn for tn, p in open_parcels.items() if p["carrier"] == CARRIER_CAINIAO]
+        for start in range(0, len(cainiao), CAINIAO_MAX_BATCH):
+            batch = cainiao[start : start + CAINIAO_MAX_BATCH]
+            try:
+                results.update(await fetch_cainiao(session, batch))
+            except (CourierBlocked, CourierError) as err:
+                errors.append(str(err))
+
         # Everything else goes through eTrackings, if a key is configured.
         for tn, parcel in open_parcels.items():
-            if parcel["carrier"] in (CARRIER_FLASH, CARRIER_SPX):
+            if parcel["carrier"] in (CARRIER_FLASH, CARRIER_SPX, CARRIER_CAINIAO):
                 continue
             try:
                 res = await self._query_etrackings(session, tn, parcel["carrier"])

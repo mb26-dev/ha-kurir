@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "0.1.10";
+const KURIR_CARD_VERSION = "0.2.0";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -32,6 +32,12 @@ const KURIR_I18N = {
     flash_blocked: "Flash Express blockiert gerade automatische Abfragen; Flash-Pakete behalten ihren letzten Status",
     fallback: " (eTrackings-Ausweichweg aktiv)",
     ev: {
+      "Delivery details updated": "Zustelldaten aktualisiert",
+      "Arrived at origin port": "Im Abgangshafen angekommen",
+      "Export customs clearance started": "Ausfuhrverzollung begonnen",
+      "Import customs clearance started": "Einfuhrverzollung begonnen",
+      "Arrived in transit country": "Im Transitland angekommen",
+      "Departed transit country": "Transitland verlassen",
       "Arrived at hub": "Im Verteilzentrum angekommen",
       "Arrived at local hub": "Im Zustellstützpunkt angekommen",
       "Arrived at origin warehouse": "Im Absenderlager angekommen",
@@ -69,6 +75,12 @@ const KURIR_I18N = {
     flash_blocked: "ขณะนี้ Flash Express บล็อกคำขออัตโนมัติ พัสดุ Flash จะแสดงสถานะล่าสุด",
     fallback: " (ใช้ eTrackings สำรองอยู่)",
     ev: {
+      "Delivery details updated": "อัปเดตข้อมูลการจัดส่งแล้ว",
+      "Arrived at origin port": "ถึงท่าต้นทางแล้ว",
+      "Export customs clearance started": "เริ่มพิธีการศุลกากรขาออก",
+      "Import customs clearance started": "เริ่มพิธีการศุลกากรขาเข้า",
+      "Arrived in transit country": "ถึงประเทศทางผ่านแล้ว",
+      "Departed transit country": "ออกจากประเทศทางผ่านแล้ว",
       "Arrived at hub": "ถึงศูนย์คัดแยก",
       "Arrived at local hub": "ถึงสาขาปลายทาง",
       "Arrived at origin warehouse": "ถึงคลังต้นทาง",
@@ -106,6 +118,12 @@ const KURIR_I18N = {
     flash_blocked: "Flash Express đang chặn truy vấn tự động; bưu kiện Flash giữ trạng thái gần nhất",
     fallback: " (đang dùng eTrackings dự phòng)",
     ev: {
+      "Delivery details updated": "Đã cập nhật thông tin giao hàng",
+      "Arrived at origin port": "Đã đến cảng xuất phát",
+      "Export customs clearance started": "Bắt đầu thông quan xuất khẩu",
+      "Import customs clearance started": "Bắt đầu thông quan nhập khẩu",
+      "Arrived in transit country": "Đã đến nước quá cảnh",
+      "Departed transit country": "Đã rời nước quá cảnh",
       "Arrived at hub": "Đã đến kho phân loại",
       "Arrived at local hub": "Đã đến bưu cục giao hàng",
       "Arrived at origin warehouse": "Đã đến kho gửi",
@@ -143,6 +161,12 @@ const KURIR_I18N = {
     flash_blocked: "Flash Express sedang memblokir permintaan otomatis; paket Flash tetap pada status terakhir",
     fallback: " (cadangan eTrackings aktif)",
     ev: {
+      "Delivery details updated": "Detail pengiriman diperbarui",
+      "Arrived at origin port": "Tiba di pelabuhan asal",
+      "Export customs clearance started": "Proses bea cukai ekspor dimulai",
+      "Import customs clearance started": "Proses bea cukai impor dimulai",
+      "Arrived in transit country": "Tiba di negara transit",
+      "Departed transit country": "Berangkat dari negara transit",
       "Arrived at hub": "Tiba di hub",
       "Arrived at local hub": "Tiba di hub tujuan",
       "Arrived at origin warehouse": "Tiba di gudang asal",
@@ -180,6 +204,12 @@ const KURIR_I18N = {
     flash_blocked: "Flash Express sedang menyekat permintaan automatik; bungkusan Flash kekal pada status terakhir",
     fallback: " (sandaran eTrackings aktif)",
     ev: {
+      "Delivery details updated": "Butiran penghantaran dikemas kini",
+      "Arrived at origin port": "Tiba di pelabuhan asal",
+      "Export customs clearance started": "Pelepasan kastam eksport bermula",
+      "Import customs clearance started": "Pelepasan kastam import bermula",
+      "Arrived in transit country": "Tiba di negara transit",
+      "Departed transit country": "Berlepas dari negara transit",
       "Arrived at hub": "Tiba di hab",
       "Arrived at local hub": "Tiba di hab tempatan",
       "Arrived at origin warehouse": "Tiba di gudang asal",
@@ -217,6 +247,12 @@ const KURIR_I18N = {
     flash_blocked: "Flash Express 目前拦截自动查询；Flash 包裹保持最后状态",
     fallback: "（eTrackings 备用已启用）",
     ev: {
+      "Delivery details updated": "配送信息已更新",
+      "Arrived at origin port": "已到达始发港",
+      "Export customs clearance started": "出口清关开始",
+      "Import customs clearance started": "进口清关开始",
+      "Arrived in transit country": "已到达中转国家",
+      "Departed transit country": "已离开中转国家",
       "Arrived at hub": "到达转运中心",
       "Arrived at local hub": "到达派送网点",
       "Arrived at origin warehouse": "到达始发仓",
@@ -468,7 +504,7 @@ if (!customElements.get("kurir-card")) {
   window.customCards.push({
     type: "kurir-card",
     name: "Kurir parcel card",
-    description: "Live parcel tracking from the Kurir integration (Flash Express, Shopee Express).",
+    description: "Live parcel tracking from the Kurir integration (Flash Express, Shopee Express, AliExpress/Cainiao).",
     preview: false,
     documentationURL: "https://github.com/mb26-dev/ha-kurir",
   });

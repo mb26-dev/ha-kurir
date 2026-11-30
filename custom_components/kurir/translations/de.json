@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir Paketverfolgung",
-        "description": "Wähle dein Land. Flash Express und Shopee Express (SPX) funktionieren ohne Konto. Ein optionaler kostenloser eTrackings-Schlüssel ergänzt J&T, Kerry, Thailand Post und weitere und dient als Ausweichweg, wenn Flash Express automatische Abfragen blockiert.",
+        "description": "Wähle dein Land. Flash Express, Shopee Express (SPX) und AliExpress-Pakete (Cainiao) funktionieren ohne Konto. Ein optionaler kostenloser eTrackings-Schlüssel ergänzt J&T, Kerry, Thailand Post und weitere und dient als Ausweichweg, wenn Flash Express automatische Abfragen blockiert.",
         "data": {
           "country": "Land",
           "etrackings_api_key": "eTrackings API-Schlüssel (optional)",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "Sendungsnummer",
-          "description": "Die Sendungsnummer des Kuriers, z. B. SPXTH... oder TH...."
+          "description": "Die Sendungsnummer des Kuriers, z. B. SPXTH..., TH... oder AP... (AliExpress)."
         },
         "name": {
           "name": "Name",

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir parcel tracking",
-        "description": "Choose your country. Flash Express and Shopee Express (SPX) work without an account. An optional free eTrackings key adds J&T, Kerry, Thailand Post and others, and is used as a fallback when Flash Express blocks automated requests.",
+        "description": "Choose your country. Flash Express, Shopee Express (SPX) and AliExpress parcels (Cainiao) work without an account. An optional free eTrackings key adds J&T, Kerry, Thailand Post and others, and is used as a fallback when Flash Express blocks automated requests.",
         "data": {
           "country": "Country",
           "etrackings_api_key": "eTrackings API key (optional)",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "Tracking number",
-          "description": "The courier tracking number, e.g. SPXTH... or TH...."
+          "description": "The courier tracking number, e.g. SPXTH..., TH... or AP... (AliExpress)."
         },
         "name": {
           "name": "Name",

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir 包裹追踪",
-        "description": "选择你的国家。Flash Express 和 Shopee Express (SPX) 无需账户即可使用。可选的免费 eTrackings 密钥可增加 J&T、Kerry、泰国邮政等快递，并在 Flash Express 拦截自动查询时作为备用。",
+        "description": "选择你的国家。Flash Express、Shopee Express (SPX) 和速卖通包裹（菜鸟）无需账户即可使用。可选的免费 eTrackings 密钥可增加 J&T、Kerry、泰国邮政等快递，并在 Flash Express 拦截自动查询时作为备用。",
         "data": {
           "country": "国家",
           "etrackings_api_key": "eTrackings API 密钥（可选）",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "运单号",
-          "description": "快递运单号，例如 SPXTH... 或 TH...."
+          "description": "快递运单号，例如 SPXTH...、TH... 或 AP...（速卖通）。"
         },
         "name": {
           "name": "名称",

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir ติดตามพัสดุ",
-        "description": "เลือกประเทศของคุณ Flash Express และ Shopee Express (SPX) ใช้งานได้โดยไม่ต้องมีบัญชี คีย์ eTrackings แบบฟรี (ไม่บังคับ) จะเพิ่ม J&T, Kerry, ไปรษณีย์ไทย และอื่น ๆ และใช้เป็นทางสำรองเมื่อ Flash Express บล็อกคำขออัตโนมัติ",
+        "description": "เลือกประเทศของคุณ Flash Express, Shopee Express (SPX) และพัสดุ AliExpress (Cainiao) ใช้งานได้โดยไม่ต้องมีบัญชี คีย์ eTrackings แบบฟรี (ไม่บังคับ) จะเพิ่ม J&T, Kerry, ไปรษณีย์ไทย และอื่น ๆ และใช้เป็นทางสำรองเมื่อ Flash Express บล็อกคำขออัตโนมัติ",
         "data": {
           "country": "ประเทศ",
           "etrackings_api_key": "API key ของ eTrackings (ไม่บังคับ)",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "หมายเลขพัสดุ",
-          "description": "หมายเลขพัสดุของขนส่ง เช่น SPXTH... หรือ TH...."
+          "description": "หมายเลขพัสดุของขนส่ง เช่น SPXTH..., TH... หรือ AP... (AliExpress)"
         },
         "name": {
           "name": "ชื่อ",

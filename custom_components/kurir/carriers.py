@@ -13,6 +13,8 @@ from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 from .const import (
+    CAINIAO_URL,
+    CARRIER_CAINIAO,
     CARRIER_ETRACKINGS,
     CARRIER_FLASH,
     CARRIER_SPX,
@@ -242,6 +244,8 @@ _TN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (CARRIER_FLASH, re.compile(r"(?<![A-Z0-9])(TH[0-9]{2}[0-9A-Z]{9,13})(?![A-Z0-9])")),
     ("thaipost", re.compile(r"(?<![A-Z0-9])([A-Z]{2}[0-9]{9}TH)(?![A-Z0-9])")),
     ("kerry", re.compile(r"(?<![A-Z0-9])(KER[A-Z0-9]{8,14})(?![A-Z0-9])")),
+    # AliExpress / Cainiao package numbers: AP00100290840062, LP00654321987654.
+    (CARRIER_CAINIAO, re.compile(r"(?<![A-Z0-9])((?:AP|LP)[0-9]{12,18})(?![A-Z0-9])")),
 ]
 
 FLASH_ACTIONS: dict[str, str] = {
@@ -289,6 +293,38 @@ SPX_EVENTS: dict[str, str] = {
     "F598": "Driver assigned",
     "F599": "Arrived at local hub",
     "F600": "Out for delivery",
+}
+
+# Cainiao action codes -> Kurir event names (the same names as the other couriers,
+# so the card translates them). Unknown codes are matched by prefix below.
+CAINIAO_EVENTS: dict[str, str] = {
+    "WMS_CONFIRMED": "Label created, waiting for pickup",
+    "GTMS_ORDER_INFO_UPDATE": "Delivery details updated",
+    "PU_PICKUP_SUCCESS": "Picked up by courier",
+    "CW_SIGN_IN_SUCCESS": "Arrived at origin warehouse",
+    "CW_INBOUND": "Arrived at origin warehouse",
+    "CW_OUTBOUND": "Departed origin warehouse",
+    "CW_OUTBOUND_SUCCESS": "Departed origin warehouse",
+    "SC_INBOUND_SUCCESS": "Arrived at hub",
+    "SC_OUTBOUND_SUCCESS": "Departed hub",
+    "LH_HO_IN_SUCCESS": "Arrived at origin port",
+    "CC_EX_START": "Export customs clearance started",
+    "CC_EX_SUCCESS": "Cleared export customs",
+    "LH_HO_AIRLINE": "Handed to air forwarder",
+    "LH_DEPART": "Departed origin port",
+    "LH_ARRIVE": "Arrived in destination country",
+    "CC_IM_START": "Import customs clearance started",
+    "CC_IM_SUCCESS": "Cleared import customs",
+    "CC_HO_OUT_SUCCESS": "Cleared import customs",
+    "LH_HO_OUT_SUCCESS": "Handed to domestic courier",
+    "TD_TRANS_ARRIVE_C": "Arrived in transit country",
+    "TD_TRANSWH_OUTBOUND": "Departed transit country",
+    "TD_TRANS_DEPART_C": "Departed transit country",
+    "TD_TRANS_ARRIVE_DCP": "Arrived at hub",
+    "GTMS_ACCEPT": "Handed to domestic courier",
+    "GTMS_DO_DEPART": "Out for delivery",
+    "GTMS_DELIVERING": "Out for delivery",
+    "GTMS_SIGNED": "Delivered",
 }
 
 ETRACKINGS_STATUS: dict[str, str] = {
@@ -658,6 +694,122 @@ async def fetch_flash(session: Any, host: str, tracking_numbers: list[str]) -> d
     except Exception as err:  # noqa: BLE001
         raise CourierError(f"Flash request failed: {err}") from err
     return parse_flash(payload)
+
+
+# --------------------------------------------------------------------------
+# Cainiao (AliExpress)
+# --------------------------------------------------------------------------
+
+_CAINIAO_PLACE = re.compile(r"^\s*\[([^\]]{1,60})\]")
+
+
+def _cainiao_event(code: str, text: str) -> str:
+    """Kurir event name for a Cainiao action code (prefix rules for unknown codes)."""
+    if code in CAINIAO_EVENTS:
+        return CAINIAO_EVENTS[code]
+    low = text.lower()
+    if "FAIL" in code or _is_failure(text):
+        return "Delivery attempt failed"
+    if "RETURN" in code or "returned to" in low or "return to sender" in low:
+        return "Returned to sender"
+    if code.startswith("GTMS_") and "SIGN" in code:
+        return "Delivered"
+    if "out for delivery" in low:
+        return "Out for delivery"
+    if code.startswith("CC_EX"):
+        return "Cleared export customs" if "SUCCESS" in code else "Export customs clearance started"
+    if code.startswith("CC_"):
+        return "Cleared import customs" if "SUCCESS" in code else "Import customs clearance started"
+    if code.startswith("SC_") or code.startswith("TD_"):
+        return "Departed hub" if "OUT" in code or "DEPART" in code else "Arrived at hub"
+    if code.startswith("CW_"):
+        return "Departed origin warehouse" if "OUT" in code else "Arrived at origin warehouse"
+    if code.startswith("LH_"):
+        return "Departed origin port" if "DEPART" in code or "AIRLINE" in code else "In transit"
+    if code.startswith("PU_"):
+        return "Picked up by courier"
+    if code.startswith("GTMS_"):
+        return "Handed to domestic courier"
+    return "In transit"
+
+
+def _cainiao_place(record: dict[str, Any]) -> str:
+    """Place in square brackets at the start of a Cainiao text: '[Fenggang Town] Departed ...'."""
+    for key in ("desc", "standerdDesc"):
+        match = _CAINIAO_PLACE.match(str(record.get(key) or ""))
+        if match:
+            return match.group(1).strip()
+    return ""
+
+
+def _cainiao_time(record: dict[str, Any]) -> str:
+    stamp = record.get("time")
+    try:
+        return datetime.fromtimestamp(int(stamp) / 1000, tz=UTC).isoformat() if stamp else ""
+    except (TypeError, ValueError, OverflowError):
+        return ""
+
+
+def parse_cainiao(payload: dict[str, Any]) -> dict[str, TrackResult]:
+    """Parse the JSON of global.cainiao.com /global/detail.json (one entry per number)."""
+    results: dict[str, TrackResult] = {}
+    if not isinstance(payload, dict) or not payload.get("success"):
+        return results
+    for item in payload.get("module") or []:
+        if not isinstance(item, dict):
+            continue
+        tn = normalize_tracking_number(item.get("mailNo") or "")
+        if not tn:
+            continue
+        details = [d for d in item.get("detailList") or [] if isinstance(d, dict)]
+        events: list[TrackEvent] = []
+        for record in details[:MAX_EVENTS_STORED]:
+            code = str(record.get("actionCode") or "").upper()
+            text = f"{record.get('standerdDesc') or ''} {record.get('desc') or ''}"
+            events.append(
+                TrackEvent(time=_cainiao_time(record), event=_cainiao_event(code, text), location=_cainiao_place(record))
+            )
+        top = str(item.get("status") or "").upper()
+        latest = events[0].event if events else ""
+        if top == "DELIVERED" or latest == "Delivered":
+            status = STATUS_DELIVERED
+        elif latest == "Delivery attempt failed":
+            status = STATUS_FAILED_ATTEMPT
+        elif latest == "Returned to sender" or "RETURN" in top:
+            status = STATUS_RETURNED
+        elif latest == "Out for delivery":
+            status = STATUS_OUT_FOR_DELIVERY
+        elif any(e.event not in ("Label created, waiting for pickup", "Delivery details updated") for e in events):
+            status = STATUS_IN_TRANSIT
+        else:
+            status = STATUS_PACKED
+        result = TrackResult(tracking_number=tn, carrier=CARRIER_CAINIAO, status=status, source="Cainiao", events=events)
+        if events:
+            result.event, result.location, result.time = events[0].event, events[0].location, events[0].time
+        else:
+            result.event = "Label created, waiting for pickup"
+        if status == STATUS_DELIVERED:
+            result.delivered_at = result.time
+        results[tn] = result
+    return results
+
+
+async def fetch_cainiao(session: Any, tracking_numbers: list[str]) -> dict[str, TrackResult]:
+    """Query up to CAINIAO_MAX_BATCH AliExpress/Cainiao parcels in one request."""
+    params = {"mailNos": ",".join(tracking_numbers), "lang": "en-US"}
+    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+    try:
+        async with session.get(CAINIAO_URL, params=params, headers=headers, timeout=REQUEST_TIMEOUT) as resp:
+            if resp.status != 200:
+                raise CourierError(f"Cainiao HTTP {resp.status}")
+            if "json" not in resp.headers.get("Content-Type", ""):
+                raise CourierBlocked("Cainiao answered without JSON")
+            payload = await resp.json(content_type=None)
+    except (CourierBlocked, CourierError):
+        raise
+    except Exception as err:  # noqa: BLE001
+        raise CourierError(f"Cainiao request failed: {err}") from err
+    return parse_cainiao(payload)
 
 
 # --------------------------------------------------------------------------

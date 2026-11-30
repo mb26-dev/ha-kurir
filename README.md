@@ -3,25 +3,26 @@
 </p>
 
 <p align="center"><b>Last-mile parcel tracking for Southeast Asia in Home Assistant</b><br>
-Flash Express · Shopee Express (SPX) · more couriers through eTrackings</p>
+Flash Express · Shopee Express (SPX) · AliExpress (Cainiao) · more couriers through eTrackings</p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src=".github/badge-release.svg" alt="Release v0.1.10"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src=".github/badge-release.svg" alt="Release v0.2.0"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
 
-Shopping on Lazada or Shopee means your parcel travels with Flash Express, Shopee Express or another local courier, and the only way to see where it is has been to open the shop app. **Kurir** brings the live courier scans into Home Assistant: every hub, every departure, *out for delivery* and – most important – **a failed delivery attempt**, so you know before the parcel goes back.
+Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Express, Shopee Express, Cainiao or another courier, and the only way to see where it is has been to open the shop app. **Kurir** brings the live courier scans into Home Assistant: every hub, every departure, *out for delivery* and – most important – **a failed delivery attempt**, so you know before the parcel goes back.
 
 ## Features
 
 - **Live status per parcel** – last scan with place and time, a 4-step progress bar (Ordered → Packed → Shipped → Delivered) and the full scan history.
+- **AliExpress parcels** – Cainiao package numbers (`AP…`, `LP…`) are tracked from the warehouse in China through export and import customs to the local courier, without an account.
 - **Readable places** – Thai province names and the Chinese place names of cross-border parcels (e.g. `浙江,嘉兴市`) are shown in English (`Zhejiang, Jiaxing`); unknown Chinese places show as `China`.
 - **Failed delivery attempts** are a status of their own (`failed_attempt`) and are shown in red.
 - **Events for automations** – `kurir_parcel_update` fires on every new scan, with status, event, place and time. Build your own phone notifications from it.
 - **Add parcels from any text** – `kurir.add_from_text` finds tracking numbers in an e-mail body or a push notification and starts tracking them.
-- **No account needed** for Flash Express and Shopee Express. They are queried through their public tracking pages, at most once per update interval (default: hourly).
+- **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, at most once per update interval (default: hourly).
 - **Optional eTrackings key** (free plan: 50 requests/month) adds J&T, Kerry, Thailand Post, DHL eCommerce, Ninja Van, Best Express and is used as a fallback when Flash Express blocks automated requests. Kurir keeps a budget per quota period so the free plan is never exceeded, and spreads it evenly over the days left (parcels that waited longest are asked first), so the quota is not gone after one day of Flash blocking.
 - **Lovelace card included** – `custom:kurir-card`, phone friendly, follows your theme.
 - **Speaks your language** – setup, options, states, the card and the courier events are translated into English, Thai, Vietnamese, Indonesian, Malay, Simplified Chinese and German, following your Home Assistant language.
@@ -33,11 +34,11 @@ Shopping on Lazada or Shopee means your parcel travels with Flash Express, Shope
   <tr>
     <td align="center" valign="top" width="50%">
       <img src="images/card.png" alt="Kurir card with several parcels" width="100%"><br>
-      <sub><b>Kurir card</b> – every parcel with courier, last scan, place and progress. A failed delivery attempt is shown in red.</sub>
+      <sub><b>Kurir card</b> – every parcel with courier, last scan, place and progress. A failed delivery attempt is shown in red; AliExpress parcels come in through Cainiao.</sub>
     </td>
     <td align="center" valign="top" width="50%">
       <img src="images/card-history.png" alt="Scan history of one parcel" width="100%"><br>
-      <sub><b>Scan history</b> – tap a parcel to see every hub, departure and arrival.</sub>
+      <sub><b>Scan history</b> – tap a parcel to see every step, here an AliExpress parcel from the warehouse in China through customs to Thailand.</sub>
     </td>
   </tr>
   <tr>
@@ -61,11 +62,12 @@ Shopping on Lazada or Shopee means your parcel travels with Flash Express, Shope
 | Shopee Express (SPX) | 🇹🇭 Thailand, 🇲🇾 Malaysia, 🇻🇳 Vietnam, 🇵🇭 Philippines, 🇸🇬 Singapore | public tracking API, no key | verified |
 | Shopee Express (SPX) | 🇮🇩 Indonesia | public tracking API, no key | not verified yet – feedback welcome |
 | Flash Express | 🇹🇭 Thailand | public tracking API, no key; eTrackings fallback | verified |
+| Cainiao (AliExpress) | 🌏 all countries AliExpress ships to | public tracking API, no key | verified |
 | J&T, Kerry, Thailand Post, DHL eCommerce, Ninja Van, Best | 🇹🇭 Thailand | eTrackings API key | via eTrackings |
 
-The courier is detected from the tracking number (`SPXTH…`, `SPXMY…`, `TH…`, `EF123456789TH` …). For other numbers pass `carrier` when adding the parcel.
+The courier is detected from the tracking number (`SPXTH…`, `SPXMY…`, `TH…`, `AP…`/`LP…` for AliExpress, `EF123456789TH` …). For other numbers pass `carrier` when adding the parcel.
 
-> **Note:** Flash Express and SPX have no official API for recipients. Kurir uses the same endpoints as their public tracking pages. If a courier changes them, tracking for that courier stops until Kurir is updated. Flash Express sometimes answers with a browser check instead of data – Kurir does **not** try to get around it; the parcel keeps its last status, or eTrackings is used if you configured a key.
+> **Note:** Flash Express, SPX and Cainiao have no official API for recipients. Kurir uses the same endpoints as their public tracking pages. If a courier changes them, tracking for that courier stops until Kurir is updated. Flash Express sometimes answers with a browser check instead of data – Kurir does **not** try to get around it; the parcel keeps its last status, or eTrackings is used if you configured a key.
 
 ## Installation
 
@@ -119,6 +121,15 @@ action: kurir.add_parcel
 data:
   tracking_number: SPXTH06735947878B
   name: Broadlink RM4C mini
+```
+
+AliExpress parcel (Cainiao package number from the shipping mail):
+
+```yaml
+action: kurir.add_parcel
+data:
+  tracking_number: AP00100290840062
+  name: ESP32-S3 Dev Board
 ```
 
 ### Add parcels from text (e-mail, push notification)
@@ -220,6 +231,8 @@ max_items: 20
 | 🇲🇾 Bahasa Melayu (Malay) | ✓ | ✓ |
 | 🇨🇳 简体中文 (Simplified Chinese) | ✓ | ✓ |
 | 🇩🇪 Deutsch (German) | ✓ | ✓ |
+
+<p align="center"><img src="images/card-th.png" alt="Kurir card in Thai" width="420"></p>
 
 The card follows the language of your Home Assistant profile. Courier events are stored in English (also in the `kurir_parcel_update` event) and only translated for display. Spotted a clumsy translation? Corrections are very welcome as a pull request or issue.
 

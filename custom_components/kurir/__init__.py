@@ -29,6 +29,7 @@ from .const import (
     SERVICE_REFRESH,
     SERVICE_REMOVE_PARCEL,
     SERVICE_SET_ETRACKINGS_USAGE,
+    VERSION,
 )
 from .coordinator import KurirCoordinator
 
@@ -67,7 +68,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the card and the services."""
     card = Path(__file__).parent / "frontend" / "kurir-card.js"
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
-    add_extra_js_url(hass, f"{CARD_URL}?v=0.1.9")
+    add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
 
     async def add_parcel(call: ServiceCall) -> ServiceResponse:
         coord = _coordinator(hass)

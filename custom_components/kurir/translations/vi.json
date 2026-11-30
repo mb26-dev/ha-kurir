@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kurir theo dõi bưu kiện",
-        "description": "Chọn quốc gia của bạn. Flash Express và Shopee Express (SPX) hoạt động không cần tài khoản. Khóa eTrackings miễn phí (tùy chọn) bổ sung J&T, Kerry, Thailand Post và các hãng khác, đồng thời là phương án dự phòng khi Flash Express chặn truy vấn tự động.",
+        "description": "Chọn quốc gia của bạn. Flash Express, Shopee Express (SPX) và bưu kiện AliExpress (Cainiao) hoạt động không cần tài khoản. Khóa eTrackings miễn phí (tùy chọn) bổ sung J&T, Kerry, Thailand Post và các hãng khác, đồng thời là phương án dự phòng khi Flash Express chặn truy vấn tự động.",
         "data": {
           "country": "Quốc gia",
           "etrackings_api_key": "Khóa API eTrackings (tùy chọn)",
@@ -76,7 +76,7 @@
       "fields": {
         "tracking_number": {
           "name": "Mã vận đơn",
-          "description": "Mã vận đơn của hãng, ví dụ SPXTH... hoặc TH...."
+          "description": "Mã vận đơn của hãng, ví dụ SPXTH..., TH... hoặc AP... (AliExpress)."
         },
         "name": {
           "name": "Tên",

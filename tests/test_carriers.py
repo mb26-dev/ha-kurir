@@ -246,5 +246,68 @@ class TestRoundTrip(unittest.TestCase):
         self.assertEqual(again.as_dict(), r.as_dict())
 
 
+
+
+CAINIAO_IN_TRANSIT = {
+    "success": True,
+    "module": [{
+        "mailNo": "AP00100290840062", "originCountry": "Mainland China", "destCountry": "Thailand", "status": "DELIVERING",
+        "detailList": [
+            {"time": 1795990529000, "actionCode": "CW_INBOUND", "standerdDesc": "Received by warehouse", "desc": "Received by warehouse"},
+            {"time": 1795988700000, "actionCode": "CW_SIGN_IN_SUCCESS", "standerdDesc": "Arrived at warehouse", "desc": "Arrived at warehouse"},
+            {"time": 1795975858000, "actionCode": "SC_OUTBOUND_SUCCESS", "standerdDesc": "Outbound in sorting center", "desc": "[Fenggang Town] Departed from sorting center"},
+            {"time": 1795973723000, "actionCode": "SC_INBOUND_SUCCESS", "standerdDesc": "Inbound in sorting center", "desc": "[Fenggang Town] Processing at sorting center"},
+            {"time": 1795945927000, "actionCode": "PU_PICKUP_SUCCESS", "standerdDesc": "Accepted by carrier", "desc": "Received by logistics company"},
+        ],
+    }],
+}
+
+CAINIAO_DELIVERED = {
+    "success": True,
+    "module": [{
+        "mailNo": "LP00654321987654", "status": "DELIVERED",
+        "detailList": [
+            {"time": 1787129880000, "actionCode": "GTMS_SIGNED", "standerdDesc": "Package delivered", "desc": "The shipment has been successfully delivered"},
+            {"time": 1787118024000, "actionCode": "GTMS_DO_DEPART", "standerdDesc": "Out for delivery", "desc": "[Krabi] Out for delivery"},
+            {"time": 1786960000000, "actionCode": "CC_IM_SUCCESS", "standerdDesc": "Import customs clearance complete", "desc": "Import customs clearance complete"},
+            {"time": 1786950000000, "actionCode": "XX_NEW_CODE", "standerdDesc": "Something new", "desc": "[深圳] Something new"},
+        ],
+    }],
+}
+
+
+class CainiaoTests(unittest.TestCase):
+    def test_detect(self):
+        self.assertEqual(carriers.detect_carrier("AP00100290840062"), "cainiao")
+        self.assertEqual(carriers.detect_carrier("lp00654321987654"), "cainiao")
+        self.assertIsNone(carriers.detect_carrier("AP123"))
+        found = carriers.find_tracking_numbers("Your package AP00100290840062 has an update")
+        self.assertEqual(found, [("AP00100290840062", "cainiao")])
+
+    def test_in_transit(self):
+        res = carriers.parse_cainiao(CAINIAO_IN_TRANSIT)["AP00100290840062"]
+        self.assertEqual(res.status, "in_transit")
+        self.assertEqual(res.event, "Arrived at origin warehouse")
+        self.assertEqual(res.carrier, "cainiao")
+        self.assertEqual(res.events[2].event, "Departed hub")
+        self.assertEqual(res.events[2].location, "Fenggang Town")
+        self.assertEqual(res.events[-1].event, "Picked up by courier")
+        self.assertTrue(res.time.startswith("2026-11-29T22:15:29"))
+
+    def test_delivered_and_unknown_code(self):
+        res = carriers.parse_cainiao(CAINIAO_DELIVERED)["LP00654321987654"]
+        self.assertEqual(res.status, "delivered")
+        self.assertEqual(res.delivered_at, res.time)
+        self.assertEqual(res.events[1].event, "Out for delivery")
+        self.assertEqual(res.events[1].location, "Krabi")
+        self.assertEqual(res.events[2].event, "Cleared import customs")
+        self.assertEqual(res.events[3].event, "In transit")
+        self.assertEqual(res.events[3].location, "Shenzhen")
+
+    def test_bad_payload(self):
+        self.assertEqual(carriers.parse_cainiao({"success": False}), {})
+        self.assertEqual(carriers.parse_cainiao({"success": True, "module": [{"mailNo": "AP00100290840062", "status": "WAIT", "detailList": []}]})["AP00100290840062"].status, "packed")
+
+
 if __name__ == "__main__":
     unittest.main()
