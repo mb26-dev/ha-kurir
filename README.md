@@ -27,6 +27,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **Lovelace card included** – `custom:kurir-card`, phone friendly, follows your theme.
 - **Speaks your language** – setup, options, states, the card and the courier events are translated into English, Thai, Vietnamese, Indonesian, Malay, Simplified Chinese and German, following your Home Assistant language.
 - Delivered parcels are removed automatically after a few days (configurable).
+- **Android companion app** – [Kurir Companion](https://github.com/mb26-dev/kurir-companion) reads your Shopee and Lazada apps and hands the tracking numbers, couriers and the live courier map to Home Assistant, so Kurir tracks parcels the order mails never mention. See [Companion app for Android](#companion-app-for-android).
 
 ## Screenshots
 
@@ -219,6 +220,41 @@ show_delivered: true
 show_history: true
 max_items: 20
 ```
+
+## Companion app for Android
+
+Shopee and Lazada often show the courier and the tracking number **only inside their apps**. [**Kurir Companion**](https://github.com/mb26-dev/kurir-companion) is an Android app for a spare tablet or phone with the shop apps installed. It reads the order and tracking screens on a schedule, forwards the shop push notifications and sends everything to Home Assistant as events – Kurir then keeps tracking the parcels with the courier.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="images/companion-status.png" alt="Kurir Companion app" width="100%"><br>
+      <sub><b>Kurir Companion</b> – runs permanently on a dedicated Android device, controlled from Home Assistant.</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="images/companion-orders.png" alt="Shopee orders in Home Assistant" width="100%"><br>
+      <sub><b>Shopee orders in Home Assistant</b> – courier status, scan history and the live courier map.</sub>
+    </td>
+  </tr>
+</table>
+
+Hand every tracking number the app finds to Kurir:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: kurir_companion_sync
+actions:
+  - repeat:
+      for_each: "{{ trigger.event.data.orders | default([]) }}"
+      sequence:
+        - action: kurir.add_from_text
+          data:
+            text: "{{ repeat.item.tracking_text | default(repeat.item.detail_text, true) }}"
+            name: "{{ trigger.event.data.shop | capitalize }} order"
+```
+
+Download, setup and all events: [github.com/mb26-dev/kurir-companion](https://github.com/mb26-dev/kurir-companion).
 
 ## Languages
 
