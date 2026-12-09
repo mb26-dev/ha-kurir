@@ -950,6 +950,13 @@ def _when(value: str) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=_FLASH_TZ)
 
 
+def _import_place(text: str) -> str:
+    """English place for an imported location; Thai names are translated like Flash places."""
+    if not text or not _THAI_CHARS.search(text):
+        return text
+    return THAI_PROVINCES.get(text) or _thai_place(text) or ""
+
+
 def imported_track(
     tracking_number: str,
     carrier: str,
@@ -962,7 +969,7 @@ def imported_track(
         TrackEvent(
             time=normalize_time(str(e.get("time") or "")),
             event=scrub_event(str(e.get("event") or "").strip()),
-            location=str(e.get("location") or "").strip(),
+            location=_import_place(str(e.get("location") or "").strip()),
         )
         for e in events
         if str(e.get("event") or "").strip()

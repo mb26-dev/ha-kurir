@@ -323,6 +323,8 @@ class ImportMergeTest(unittest.TestCase):
         self.assertEqual(res.event, "Out for delivery")
         self.assertTrue(res.time.endswith("+07:00"))
         self.assertEqual(res.source, "Kurir Companion")
+        thai = carriers.imported_track("X2", "flash", [{"time": "2026-12-09T11:00", "event": "Out for delivery", "location": "เมืองกระบี่"}])
+        self.assertEqual(thai.location, "Krabi")
 
     def test_status_from_text(self):
         self.assertEqual(carriers.status_from_text("Package delivered to receiver"), "delivered")
