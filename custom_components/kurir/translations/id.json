@@ -112,6 +112,36 @@
         }
       }
     },
+    "import_events": {
+      "name": "Impor peristiwa pelacakan",
+      "description": "Gabungkan riwayat paket dari sumber lain (mis. aplikasi Kurir Companion) dengan data kurir. Menambahkan paket jika belum dilacak. Selama data impor masih baru, eTrackings tidak dipanggil untuk paket ini.",
+      "fields": {
+        "tracking_number": {
+          "name": "Nomor resi",
+          "description": "Nomor pelacakan kurir."
+        },
+        "events": {
+          "name": "Peristiwa",
+          "description": "Daftar peristiwa pemindaian, masing-masing dengan event, time (ISO) dan location."
+        },
+        "carrier": {
+          "name": "Kurir",
+          "description": "Hanya perlu jika Kurir tidak dapat mengenali kurir dari nomornya."
+        },
+        "name": {
+          "name": "Nama",
+          "description": "Isi paket, ditampilkan di kartu."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Status dari sumber. Kosongkan untuk mengambilnya dari peristiwa terbaru."
+        },
+        "source": {
+          "name": "Sumber",
+          "description": "Nama sumber, ditampilkan di kartu."
+        }
+      }
+    },
     "refresh": {
       "name": "Segarkan",
       "description": "Tanyakan ke kurir sekarang."

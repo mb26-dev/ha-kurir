@@ -112,6 +112,36 @@
         }
       }
     },
+    "import_events": {
+      "name": "Import peristiwa penjejakan",
+      "description": "Gabungkan garis masa bungkusan daripada sumber lain (cth. aplikasi Kurir Companion) dengan data kurier. Menambah bungkusan jika belum dijejak. Selagi data import masih baharu, eTrackings tidak dipanggil untuk bungkusan ini.",
+      "fields": {
+        "tracking_number": {
+          "name": "Nombor penjejakan",
+          "description": "Nombor penjejakan kurier."
+        },
+        "events": {
+          "name": "Peristiwa",
+          "description": "Senarai peristiwa imbasan, setiap satu dengan event, time (ISO) dan location."
+        },
+        "carrier": {
+          "name": "Kurier",
+          "description": "Hanya perlu jika Kurir tidak dapat mengenal pasti kurier daripada nombor."
+        },
+        "name": {
+          "name": "Nama",
+          "description": "Kandungan bungkusan, dipaparkan pada kad."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Status daripada sumber. Biarkan kosong untuk mengambilnya daripada peristiwa terkini."
+        },
+        "source": {
+          "name": "Sumber",
+          "description": "Nama sumber, dipaparkan pada kad."
+        }
+      }
+    },
     "refresh": {
       "name": "Muat semula",
       "description": "Tanya kurier sekarang."

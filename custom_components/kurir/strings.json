@@ -112,6 +112,36 @@
         }
       }
     },
+    "import_events": {
+      "name": "Import tracking events",
+      "description": "Merge a parcel timeline read by another source (e.g. the Kurir Companion app) with the courier data. Adds the parcel if it is not tracked yet. While imported data is fresh, the paid eTrackings fallback is skipped for this parcel.",
+      "fields": {
+        "tracking_number": {
+          "name": "Tracking number",
+          "description": "The courier tracking number."
+        },
+        "events": {
+          "name": "Events",
+          "description": "List of scan events, each with event, time (ISO, local time if no zone) and location."
+        },
+        "carrier": {
+          "name": "Courier",
+          "description": "Only needed when Kurir cannot tell the courier from the number."
+        },
+        "name": {
+          "name": "Name",
+          "description": "What is in the parcel, shown on the card."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Status reported by the source. Leave empty to derive it from the newest event."
+        },
+        "source": {
+          "name": "Source",
+          "description": "Name of the source, shown on the card."
+        }
+      }
+    },
     "refresh": {
       "name": "Refresh",
       "description": "Query the couriers now."

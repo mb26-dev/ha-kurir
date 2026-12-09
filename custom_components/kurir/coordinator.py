@@ -23,6 +23,8 @@ from .carriers import (
     fetch_etrackings,
     fetch_flash,
     fetch_spx,
+    imported_track,
+    merge_tracks,
     normalize_tracking_number,
     spx_country,
 )
@@ -62,6 +64,9 @@ _LOGGER = logging.getLogger(__name__)
 ETRACKINGS_MIN_GAP = timedelta(hours=6)
 # A parcel eTrackings did not know is not asked again before this.
 ETRACKINGS_NOT_FOUND_GAP = timedelta(hours=24)
+# While another source (the Kurir Companion app) delivered a timeline this recently,
+# the paid eTrackings fallback is not asked for that parcel.
+IMPORT_FRESH = timedelta(hours=12)
 
 
 class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
@@ -182,6 +187,53 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.async_update_listeners()
         return True
 
+    async def async_import_events(
+        self,
+        tracking_number: str,
+        events: list[dict[str, Any]],
+        carrier: str | None = None,
+        name: str = "",
+        status: str = "",
+        source: str = "Kurir Companion",
+    ) -> dict[str, Any]:
+        """Merge a timeline read by another source (e.g. the Kurir Companion app).
+
+        The parcel is added if it is not tracked yet. The courier API and eTrackings
+        stay active; their events and the imported ones are merged.
+        """
+        tn = normalize_tracking_number(tracking_number)
+        if not tn:
+            raise ValueError("Empty tracking number")
+        added = False
+        if tn not in self.parcels:
+            carrier = carrier or detect_carrier(tn) or "other"
+            self.parcels[tn] = {
+                "tracking_number": tn,
+                "name": name or tn,
+                "carrier": carrier,
+                "added": dt_util.utcnow().isoformat(),
+                "track": None,
+                "etrackings_last": "",
+            }
+            added = True
+        elif name and self.parcels[tn].get("name") in ("", tn):
+            self.parcels[tn]["name"] = name
+        parcel = self.parcels[tn]
+        new = imported_track(tn, parcel["carrier"], events, status, source)
+        old_dict = parcel.get("track") or {}
+        merged = merge_tracks(self.track_of(tn), new)
+        parcel["track"] = merged.as_dict()
+        parcel["imported_last"] = dt_util.utcnow().isoformat()
+        if old_dict.get("status") != merged.status or old_dict.get("time") != merged.time:
+            self._fire_event(parcel, old_dict.get("status"), merged)
+        await self._async_save()
+        self.async_update_listeners()
+        return {"added": added, "status": merged.status, "events": len(merged.events)}
+
+    def _import_fresh(self, tn: str) -> bool:
+        last = _parse(self.parcels.get(tn, {}).get("imported_last") or "")
+        return bool(last and dt_util.utcnow() - last < IMPORT_FRESH)
+
     def track_of(self, tracking_number: str) -> TrackResult | None:
         """Last known tracking state of a parcel."""
         parcel = self.parcels.get(tracking_number) or {}
@@ -254,6 +306,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     async def _query_etrackings(self, session: Any, tn: str, carrier: str) -> TrackResult | None:
         parcel = self.parcels[tn]
+        if self._import_fresh(tn):
+            return None
         last = _parse(parcel.get("etrackings_last") or "")
         if last and dt_util.utcnow() - last < ETRACKINGS_MIN_GAP:
             return None
@@ -361,7 +415,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
         # Everything else goes through eTrackings, if a key is configured.
         for tn, parcel in open_parcels.items():
-            if parcel["carrier"] in (CARRIER_FLASH, CARRIER_SPX, CARRIER_CAINIAO):
+            if parcel["carrier"] in (CARRIER_FLASH, CARRIER_SPX, CARRIER_CAINIAO) or parcel["carrier"] not in ETRACKINGS_COURIERS:
                 continue
             try:
                 res = await self._query_etrackings(session, tn, parcel["carrier"])
@@ -376,10 +430,10 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if parcel is None:
                 continue
             old = parcel.get("track") or {}
-            new = res.as_dict()
-            parcel["track"] = new
-            if old.get("status") != new["status"] or old.get("time") != new["time"]:
-                self._fire_event(parcel, old.get("status"), res)
+            merged = merge_tracks(self.track_of(tn), res)
+            parcel["track"] = merged.as_dict()
+            if old.get("status") != merged.status or old.get("time") != merged.time:
+                self._fire_event(parcel, old.get("status"), merged)
 
         self.last_errors = errors
         if errors:
@@ -423,6 +477,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                     "time": track.get("time", ""),
                     "delivered_at": track.get("delivered_at", ""),
                     "events": (track.get("events") or [])[:8],
+                    "source": track.get("source", ""),
                 }
             )
         order = {"failed_attempt": 0, "out_for_delivery": 1, "in_transit": 2, "packed": 3, "pending": 4, "unknown": 5, "returned": 6, "delivered": 7}

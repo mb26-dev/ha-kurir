@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/banner.jpg" alt="Kurir – Parcel Tracker" width="100%">
+  <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/banner.jpg" alt="Kurir – Parcel Tracker" width="100%">
 </p>
 
 <p align="center"><b>Last-mile parcel tracking for Southeast Asia in Home Assistant</b><br>
@@ -8,7 +8,8 @@ Flash Express · Shopee Express (SPX) · AliExpress (Cainiao) · more couriers t
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src=".github/badge-release.svg" alt="Release v0.2.0"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v0.3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
 
@@ -21,6 +22,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **Readable places** – Thai province names and the Chinese place names of cross-border parcels (e.g. `浙江,嘉兴市`) are shown in English (`Zhejiang, Jiaxing`); unknown Chinese places show as `China`.
 - **Failed delivery attempts** are a status of their own (`failed_attempt`) and are shown in red.
 - **Events for automations** – `kurir_parcel_update` fires on every new scan, with status, event, place and time. Build your own phone notifications from it.
+- **Two sources, one timeline** – `kurir.import_events` merges a scan history read elsewhere (e.g. by the [Kurir Companion](https://github.com/mb26-dev/kurir-companion) app from the Shopee and Lazada apps) with the courier data. Events of both are combined without duplicates, the newest source decides the status, and while the imported data is fresh the paid eTrackings fallback is skipped for that parcel. Without the app nothing changes: Kurir keeps using the couriers and eTrackings.
 - **Add parcels from any text** – `kurir.add_from_text` finds tracking numbers in an e-mail body or a push notification and starts tracking them.
 - **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, at most once per update interval (default: hourly).
 - **Optional eTrackings key** (free plan: 50 requests/month) adds J&T, Kerry, Thailand Post, DHL eCommerce, Ninja Van, Best Express and is used as a fallback when Flash Express blocks automated requests. Kurir keeps a budget per quota period so the free plan is never exceeded, and spreads it evenly over the days left (parcels that waited longest are asked first), so the quota is not gone after one day of Flash blocking.
@@ -34,21 +36,21 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <img src="images/card.png" alt="Kurir card with several parcels" width="100%"><br>
+      <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/card.png" alt="Kurir card with several parcels" width="100%"><br>
       <sub><b>Kurir card</b> – every parcel with courier, last scan, place and progress. A failed delivery attempt is shown in red; AliExpress parcels come in through Cainiao.</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <img src="images/card-history.png" alt="Scan history of one parcel" width="100%"><br>
+      <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/card-history.png" alt="Scan history of one parcel" width="100%"><br>
       <sub><b>Scan history</b> – tap a parcel to see every step, here an AliExpress parcel from the warehouse in China through customs to Thailand.</sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="50%">
-      <img src="images/options.png" alt="Kurir options dialog" width="100%"><br>
+      <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/options.png" alt="Kurir options dialog" width="100%"><br>
       <sub><b>Options</b> – update interval, eTrackings key, monthly limit and the day the quota renews.</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <img src="images/integration.png" alt="Kurir on the integrations page" width="100%"><br>
+      <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/integration.png" alt="Kurir on the integrations page" width="100%"><br>
       <sub><b>Integration</b> – one device with a sensor per parcel plus the summary sensors.</sub>
     </td>
   </tr>
@@ -156,6 +158,31 @@ data:
 action: kurir.refresh
 ```
 
+### Import a scan history from another source
+
+Merge events that another source has read – for example the [Kurir Companion](#companion-app-for-android) app, which sees the courier timeline inside the Shopee and Lazada apps even when the courier blocks automated requests. The parcel is added if Kurir does not track it yet.
+
+```yaml
+action: kurir.import_events
+data:
+  tracking_number: TH65019EM0NQ3H0
+  carrier: flash
+  name: Capacitors
+  events:
+    - time: "2026-12-09T09:40:00+07:00"
+      event: Out for delivery
+      location: Krabi
+    - time: "2026-12-08T21:10:00+07:00"
+      event: Arrived at hub
+      location: Krabi
+```
+
+- `time` is ISO 8601; a time without zone is taken as local courier time (UTC+7).
+- `status` is optional (`pending`, `packed`, `in_transit`, `out_for_delivery`, `failed_attempt`, `delivered`, `returned`); without it Kurir derives the status from the newest event.
+- Events from the courier and from the import are merged: the same scan (same minute) is kept once, a delivered parcel stays delivered, and an older courier answer never rolls a newer imported status back.
+- For 12 hours after an import the parcel is not sent to eTrackings, so the free quota lasts longer. Flash Express, SPX and Cainiao are still queried directly.
+- The response contains `added`, `status` and `events` (number of merged events). The parcel's `source` attribute shows where the data came from, e.g. `eTrackings + Kurir Companion`.
+
 ### Correct the eTrackings count
 
 Kurir counts only its own eTrackings requests. If the same key was used elsewhere in this quota period, set the number shown on etrackings.com. It goes back to 0 by itself when the quota renews.
@@ -228,17 +255,17 @@ Shopee and Lazada often show the courier and the tracking number **only inside t
 <table>
   <tr>
     <td align="center" valign="top" width="50%">
-      <img src="images/companion-status.png" alt="Kurir Companion app" width="100%"><br>
+      <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/companion-status.png" alt="Kurir Companion app" width="100%"><br>
       <sub><b>Kurir Companion</b> – runs permanently on a dedicated Android device, controlled from Home Assistant.</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <img src="images/companion-orders.png" alt="Shopee orders in Home Assistant" width="100%"><br>
+      <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/companion-orders.png" alt="Shopee orders in Home Assistant" width="100%"><br>
       <sub><b>Shopee orders in Home Assistant</b> – courier status, scan history and the live courier map.</sub>
     </td>
   </tr>
 </table>
 
-Hand every tracking number the app finds to Kurir:
+Hand every tracking number the app finds to Kurir (the courier then keeps tracking it). To also use the timeline the app reads, extract its events (e.g. with an AI task) and pass them to [`kurir.import_events`](#import-a-scan-history-from-another-source) – Kurir merges them with the courier data:
 
 ```yaml
 triggers:
@@ -268,7 +295,7 @@ Download, setup and all events: [github.com/mb26-dev/kurir-companion](https://gi
 | 🇨🇳 简体中文 (Simplified Chinese) | ✓ | ✓ |
 | 🇩🇪 Deutsch (German) | ✓ | ✓ |
 
-<p align="center"><img src="images/card-th.png" alt="Kurir card in Thai" width="420"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/card-th.png" alt="Kurir card in Thai" width="420"></p>
 
 The card follows the language of your Home Assistant profile. Courier events are stored in English (also in the `kurir_parcel_update` event) and only translated for display. Spotted a clumsy translation? Corrections are very welcome as a pull request or issue.
 

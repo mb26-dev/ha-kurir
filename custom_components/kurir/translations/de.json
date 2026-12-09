@@ -112,6 +112,36 @@
         }
       }
     },
+    "import_events": {
+      "name": "Sendungsereignisse importieren",
+      "description": "Führt einen Sendungsverlauf aus einer anderen Quelle (z. B. der Kurir-Companion-App) mit den Kurierdaten zusammen. Fügt die Sendung hinzu, falls sie noch nicht verfolgt wird. Solange importierte Daten aktuell sind, wird eTrackings für diese Sendung nicht abgefragt.",
+      "fields": {
+        "tracking_number": {
+          "name": "Sendungsnummer",
+          "description": "Die Sendungsnummer des Kuriers."
+        },
+        "events": {
+          "name": "Ereignisse",
+          "description": "Liste der Scan-Ereignisse mit event, time (ISO, ohne Zone Ortszeit) und location."
+        },
+        "carrier": {
+          "name": "Kurier",
+          "description": "Nur nötig, wenn Kurir den Kurier nicht an der Nummer erkennt."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Inhalt der Sendung, wird auf der Karte angezeigt."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Von der Quelle gemeldeter Status. Leer lassen, um ihn aus dem neuesten Ereignis abzuleiten."
+        },
+        "source": {
+          "name": "Quelle",
+          "description": "Name der Quelle, wird auf der Karte angezeigt."
+        }
+      }
+    },
     "refresh": {
       "name": "Aktualisieren",
       "description": "Die Kuriere jetzt abfragen."

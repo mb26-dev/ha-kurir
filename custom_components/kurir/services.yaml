@@ -40,6 +40,40 @@ remove_parcel:
       required: true
       selector:
         text:
+import_events:
+  fields:
+    tracking_number:
+      required: true
+      example: "TH65019EM0NQ3H0"
+      selector:
+        text:
+    events:
+      required: true
+      example: '[{"time": "2026-12-09T10:15:00+07:00", "event": "Out for delivery", "location": "Krabi"}]'
+      selector:
+        object:
+    carrier:
+      example: "flash"
+      selector:
+        text:
+    name:
+      selector:
+        text:
+    status:
+      selector:
+        select:
+          options:
+            - "pending"
+            - "packed"
+            - "in_transit"
+            - "out_for_delivery"
+            - "failed_attempt"
+            - "delivered"
+            - "returned"
+    source:
+      example: "Kurir Companion"
+      selector:
+        text:
 refresh:
 set_etrackings_usage:
   fields:

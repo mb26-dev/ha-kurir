@@ -309,5 +309,56 @@ class CainiaoTests(unittest.TestCase):
         self.assertEqual(carriers.parse_cainiao({"success": True, "module": [{"mailNo": "AP00100290840062", "status": "WAIT", "detailList": []}]})["AP00100290840062"].status, "packed")
 
 
+COMPANION = (
+    {"time": "2026-12-09T09:40:00", "event": "Out for delivery", "location": "Krabi"},
+    {"time": "2026-12-08 21:10", "event": "Arrived at hub", "location": "Krabi"},
+)
+
+
+class ImportMergeTest(unittest.TestCase):
+
+    def test_imported_status_and_time(self):
+        res = carriers.imported_track("TH65019EM0NQ3H0", "flash", list(COMPANION))
+        self.assertEqual(res.status, "out_for_delivery")
+        self.assertEqual(res.event, "Out for delivery")
+        self.assertTrue(res.time.endswith("+07:00"))
+        self.assertEqual(res.source, "Kurir Companion")
+
+    def test_status_from_text(self):
+        self.assertEqual(carriers.status_from_text("Package delivered to receiver"), "delivered")
+        self.assertEqual(carriers.status_from_text("Delivery unsuccessful"), "failed_attempt")
+        self.assertEqual(carriers.status_from_text("Will attempt to deliver today"), "out_for_delivery")
+        self.assertEqual(carriers.status_from_text("Departed sorting center"), "in_transit")
+
+    def test_merge_newer_source_wins_and_dedupes(self):
+        courier = carriers.TrackResult(
+            tracking_number="TH65019EM0NQ3H0",
+            carrier="flash",
+            status="in_transit",
+            source="eTrackings",
+            events=[
+                carriers.TrackEvent(time="2026-12-08T21:10:00+07:00", event="Arrived at DC"),
+                carriers.TrackEvent(time="2026-12-08T08:00:00+07:00", event="Picked up"),
+            ],
+        )
+        courier.event, courier.time = "Arrived at DC", "2026-12-08T21:10:00+07:00"
+        imported = carriers.imported_track("TH65019EM0NQ3H0", "flash", list(COMPANION))
+        merged = carriers.merge_tracks(courier, imported)
+        self.assertEqual(merged.status, "out_for_delivery")
+        self.assertEqual(len(merged.events), 3)
+        self.assertEqual(merged.source, "eTrackings + Kurir Companion")
+        # An older courier answer afterwards does not roll the status back.
+        again = carriers.merge_tracks(merged, courier)
+        self.assertEqual(again.status, "out_for_delivery")
+        self.assertEqual(len(again.events), 3)
+
+    def test_delivered_wins_and_empty_source_ignored(self):
+        delivered = carriers.imported_track("X1", "spx", [{"time": "2026-12-09T12:00:00", "event": "Delivered"}])
+        empty = carriers.TrackResult(tracking_number="X1", carrier="spx", status="pending")
+        self.assertIs(carriers.merge_tracks(delivered, empty), delivered)
+        late = carriers.imported_track("X1", "spx", [{"time": "2026-12-09T13:00:00", "event": "In transit"}])
+        self.assertEqual(carriers.merge_tracks(delivered, late).status, "delivered")
+
+
 if __name__ == "__main__":
     unittest.main()

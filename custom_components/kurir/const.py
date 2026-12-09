@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "kurir"
 NAME: Final = "Kurir"
-VERSION: Final = "0.2.0"
+VERSION: Final = "0.3.0"
 
 CONF_COUNTRY: Final = "country"
 CONF_ETRACKINGS_KEY: Final = "etrackings_api_key"
@@ -118,12 +118,16 @@ SERVICE_ADD_FROM_TEXT: Final = "add_from_text"
 SERVICE_REMOVE_PARCEL: Final = "remove_parcel"
 SERVICE_REFRESH: Final = "refresh"
 SERVICE_SET_ETRACKINGS_USAGE: Final = "set_etrackings_usage"
+SERVICE_IMPORT_EVENTS: Final = "import_events"
 
 ATTR_TRACKING_NUMBER: Final = "tracking_number"
 ATTR_NAME: Final = "name"
 ATTR_CARRIER: Final = "carrier"
 ATTR_TEXT: Final = "text"
 ATTR_USED: Final = "used"
+ATTR_EVENTS: Final = "events"
+ATTR_STATUS: Final = "status"
+ATTR_SOURCE: Final = "source"
 
 STORAGE_VERSION: Final = 1
 MAX_EVENTS_STORED: Final = 20

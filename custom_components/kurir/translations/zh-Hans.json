@@ -112,6 +112,36 @@
         }
       }
     },
+    "import_events": {
+      "name": "导入物流事件",
+      "description": "将其他来源（如 Kurir Companion 应用）读取的包裹轨迹与快递数据合并。若包裹尚未跟踪则自动添加。导入数据较新时，此包裹不再调用 eTrackings。",
+      "fields": {
+        "tracking_number": {
+          "name": "运单号",
+          "description": "快递运单号。"
+        },
+        "events": {
+          "name": "事件",
+          "description": "扫描事件列表，每项包含 event、time（ISO）和 location。"
+        },
+        "carrier": {
+          "name": "快递公司",
+          "description": "仅在 Kurir 无法从单号识别快递公司时需要。"
+        },
+        "name": {
+          "name": "名称",
+          "description": "包裹内容，显示在卡片上。"
+        },
+        "status": {
+          "name": "状态",
+          "description": "来源报告的状态。留空则根据最新事件判断。"
+        },
+        "source": {
+          "name": "来源",
+          "description": "来源名称，显示在卡片上。"
+        }
+      }
+    },
     "refresh": {
       "name": "刷新",
       "description": "立即查询快递公司。"

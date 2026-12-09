@@ -10,7 +10,12 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
@@ -18,7 +23,10 @@ from homeassistant.helpers.typing import ConfigType
 from .carriers import find_tracking_numbers
 from .const import (
     ATTR_CARRIER,
+    ATTR_EVENTS,
     ATTR_NAME,
+    ATTR_SOURCE,
+    ATTR_STATUS,
     ATTR_TEXT,
     ATTR_TRACKING_NUMBER,
     ATTR_USED,
@@ -26,9 +34,11 @@ from .const import (
     DOMAIN,
     SERVICE_ADD_FROM_TEXT,
     SERVICE_ADD_PARCEL,
+    SERVICE_IMPORT_EVENTS,
     SERVICE_REFRESH,
     SERVICE_REMOVE_PARCEL,
     SERVICE_SET_ETRACKINGS_USAGE,
+    STATUSES,
     VERSION,
 )
 from .coordinator import KurirCoordinator
@@ -54,6 +64,24 @@ ADD_TEXT_SCHEMA = vol.Schema(
     }
 )
 REMOVE_SCHEMA = vol.Schema({vol.Required(ATTR_TRACKING_NUMBER): cv.string})
+EVENT_SCHEMA = vol.Schema(
+    {
+        vol.Required("event"): cv.string,
+        vol.Optional("time", default=""): cv.string,
+        vol.Optional("location", default=""): cv.string,
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+IMPORT_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_TRACKING_NUMBER): cv.string,
+        vol.Required(ATTR_EVENTS): vol.All(cv.ensure_list, [EVENT_SCHEMA]),
+        vol.Optional(ATTR_CARRIER): cv.string,
+        vol.Optional(ATTR_NAME, default=""): cv.string,
+        vol.Optional(ATTR_STATUS, default=""): vol.Any("", vol.In(STATUSES)),
+        vol.Optional(ATTR_SOURCE, default="Kurir Companion"): cv.string,
+    }
+)
 USAGE_SCHEMA = vol.Schema({vol.Required(ATTR_USED): vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))})
 
 
@@ -94,6 +122,20 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         removed = await coord.async_remove_parcel(call.data[ATTR_TRACKING_NUMBER])
         return {"removed": removed}
 
+    async def import_events(call: ServiceCall) -> ServiceResponse:
+        coord = _coordinator(hass)
+        try:
+            return await coord.async_import_events(
+                call.data[ATTR_TRACKING_NUMBER],
+                call.data[ATTR_EVENTS],
+                call.data.get(ATTR_CARRIER),
+                call.data.get(ATTR_NAME, ""),
+                call.data.get(ATTR_STATUS, ""),
+                call.data.get(ATTR_SOURCE, "Kurir Companion"),
+            )
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
+
     async def refresh(call: ServiceCall) -> None:
         await _coordinator(hass).async_refresh()
 
@@ -108,6 +150,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_REMOVE_PARCEL, remove_parcel, schema=REMOVE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_IMPORT_EVENTS, import_events, schema=IMPORT_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh)
     hass.services.async_register(DOMAIN, SERVICE_SET_ETRACKINGS_USAGE, set_etrackings_usage, schema=USAGE_SCHEMA)

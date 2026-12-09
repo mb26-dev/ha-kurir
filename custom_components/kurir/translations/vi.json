@@ -112,6 +112,36 @@
         }
       }
     },
+    "import_events": {
+      "name": "Nhập sự kiện theo dõi",
+      "description": "Hợp nhất lịch trình bưu kiện từ nguồn khác (vd. ứng dụng Kurir Companion) với dữ liệu của hãng vận chuyển. Thêm bưu kiện nếu chưa được theo dõi. Khi dữ liệu nhập còn mới, eTrackings sẽ không được gọi cho bưu kiện này.",
+      "fields": {
+        "tracking_number": {
+          "name": "Mã vận đơn",
+          "description": "Mã theo dõi của hãng vận chuyển."
+        },
+        "events": {
+          "name": "Sự kiện",
+          "description": "Danh sách sự kiện quét, mỗi mục có event, time (ISO) và location."
+        },
+        "carrier": {
+          "name": "Hãng vận chuyển",
+          "description": "Chỉ cần khi Kurir không nhận ra hãng từ mã."
+        },
+        "name": {
+          "name": "Tên",
+          "description": "Nội dung bưu kiện, hiển thị trên thẻ."
+        },
+        "status": {
+          "name": "Trạng thái",
+          "description": "Trạng thái do nguồn báo. Để trống để lấy từ sự kiện mới nhất."
+        },
+        "source": {
+          "name": "Nguồn",
+          "description": "Tên nguồn, hiển thị trên thẻ."
+        }
+      }
+    },
     "refresh": {
       "name": "Làm mới",
       "description": "Truy vấn các hãng vận chuyển ngay."

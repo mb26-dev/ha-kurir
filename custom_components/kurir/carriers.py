@@ -894,3 +894,137 @@ async def fetch_etrackings(
     except Exception as err:  # noqa: BLE001
         raise CourierError(f"eTrackings request failed: {err}") from err
     return parse_etrackings(tracking_number, carrier or CARRIER_ETRACKINGS, payload)
+
+
+# --------------------------------------------------------------------------
+# Imported timelines and merging of sources
+# --------------------------------------------------------------------------
+
+_STATUS_RANK = {
+    STATUS_PENDING: 0,
+    STATUS_PACKED: 1,
+    STATUS_IN_TRANSIT: 2,
+    STATUS_RETURNED: 2,
+    STATUS_OUT_FOR_DELIVERY: 3,
+    STATUS_FAILED_ATTEMPT: 3,
+    STATUS_DELIVERED: 4,
+}
+
+
+def status_from_text(text: str) -> str:
+    """Parcel status for a free-text scan event (an imported timeline line)."""
+    low = (text or "").lower()
+    if _is_failure(low):
+        return STATUS_FAILED_ATTEMPT
+    if "out for delivery" in low or "will attempt to deliver" in low or "on the way to you" in low:
+        return STATUS_OUT_FOR_DELIVERY
+    if "returned to" in low or "return to sender" in low or "returning to seller" in low:
+        return STATUS_RETURNED
+    if "delivered" in low and "out for" not in low and "will be delivered" not in low:
+        return STATUS_DELIVERED
+    if any(w in low for w in ("handed over", "picked up", "pick up", "sorting", "hub", "arrived", "departed", "in transit", "transit", "customs", "shipped")):
+        return STATUS_IN_TRANSIT
+    if any(w in low for w in ("packed", "label", "ready to ship", "seller is preparing")):
+        return STATUS_PACKED
+    return STATUS_IN_TRANSIT
+
+
+def normalize_time(value: str, tz: Any = None) -> str:
+    """ISO time; a time without zone is taken in tz (default UTC+7, the courier countries' local time)."""
+    if not value:
+        return ""
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=tz or _FLASH_TZ)
+    return parsed.isoformat()
+
+
+def _when(value: str) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat((value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=_FLASH_TZ)
+
+
+def imported_track(
+    tracking_number: str,
+    carrier: str,
+    events: list[dict[str, Any]],
+    status: str = "",
+    source: str = "Kurir Companion",
+) -> TrackResult:
+    """TrackResult from a timeline another source read (e.g. the Kurir Companion app)."""
+    rows = [
+        TrackEvent(
+            time=normalize_time(str(e.get("time") or "")),
+            event=scrub_event(str(e.get("event") or "").strip()),
+            location=str(e.get("location") or "").strip(),
+        )
+        for e in events
+        if str(e.get("event") or "").strip()
+    ]
+    rows.sort(key=lambda e: (_when(e.time) or datetime.min.replace(tzinfo=UTC)), reverse=True)
+    rows = rows[:MAX_EVENTS_STORED]
+    result = TrackResult(tracking_number=tracking_number, carrier=carrier, source=source, events=rows)
+    if rows:
+        result.event, result.location, result.time = rows[0].event, rows[0].location, rows[0].time
+    result.status = status if status in _STATUS_RANK else (status_from_text(rows[0].event) if rows else STATUS_PENDING)
+    if result.status == STATUS_DELIVERED:
+        result.delivered_at = result.time
+    return result
+
+
+def merge_tracks(old: TrackResult | None, new: TrackResult) -> TrackResult:
+    """Combine two views of the same parcel (courier API, eTrackings, an imported timeline).
+
+    Events of both are kept (same minute and same text only once, newest first). The status
+    comes from the source with the newest event; delivered always wins. A source without
+    events never replaces one with events.
+    """
+    if old is None or (not old.events and old.status == STATUS_PENDING):
+        return new
+    if not new.events and _STATUS_RANK.get(new.status, 0) <= _STATUS_RANK.get(old.status, 0):
+        return old
+    seen: set[tuple[str, str]] = set()
+    events: list[TrackEvent] = []
+    for ev in [*new.events, *old.events]:
+        when = _when(ev.time)
+        # Same minute = same scan, even when two sources word it differently.
+        key = (when.astimezone(UTC).strftime("%Y%m%d%H%M"), "") if when else (ev.time, ev.event.strip().lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        events.append(ev)
+    events.sort(key=lambda e: (_when(e.time) or datetime.min.replace(tzinfo=UTC)), reverse=True)
+    events = events[:MAX_EVENTS_STORED]
+
+    newest_old = _when(old.time) or _when(old.events[0].time if old.events else "")
+    newest_new = _when(new.time) or _when(new.events[0].time if new.events else "")
+    if STATUS_DELIVERED in (old.status, new.status):
+        status = STATUS_DELIVERED
+    elif newest_new and (not newest_old or newest_new > newest_old):
+        status = new.status
+    elif newest_old and (not newest_new or newest_old > newest_new):
+        status = old.status
+    else:
+        status = new.status if _STATUS_RANK.get(new.status, 0) >= _STATUS_RANK.get(old.status, 0) else old.status
+
+    sources = [s for s in dict.fromkeys([old.source, new.source]) if s]
+    result = TrackResult(
+        tracking_number=new.tracking_number,
+        carrier=new.carrier or old.carrier,
+        status=status,
+        source=" + ".join(sources),
+        events=events,
+    )
+    if events:
+        result.event, result.location, result.time = events[0].event, events[0].location, events[0].time
+    else:
+        result.event, result.location, result.time = new.event or old.event, new.location or old.location, new.time or old.time
+    if status == STATUS_DELIVERED:
+        result.delivered_at = old.delivered_at or new.delivered_at or result.time
+    return result
