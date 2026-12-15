@@ -85,6 +85,10 @@
         "carrier": {
           "name": "Kurier",
           "description": "Hanya diperlukan apabila Kurir tidak dapat mengenal pasti kurier daripada nombor."
+        },
+        "shop": {
+          "name": "Kedai",
+          "description": "Kedai asal bungkusan (dipaparkan sebagai lencana pada kad). Tanpanya, bungkusan Cainiao dikira AliExpress dan bungkusan SPX dikira Shopee."
         }
       }
     },
@@ -99,6 +103,10 @@
         "name": {
           "name": "Nama",
           "description": "Nama untuk bungkusan yang ditemui."
+        },
+        "shop": {
+          "name": "Kedai",
+          "description": "Kedai asal bungkusan (dipaparkan sebagai lencana pada kad). Tanpanya, bungkusan Cainiao dikira AliExpress dan bungkusan SPX dikira Shopee."
         }
       }
     },
@@ -139,6 +147,10 @@
         "source": {
           "name": "Sumber",
           "description": "Nama sumber, dipaparkan pada kad."
+        },
+        "shop": {
+          "name": "Kedai",
+          "description": "Kedai asal bungkusan (dipaparkan sebagai lencana pada kad). Tanpanya, bungkusan Cainiao dikira AliExpress dan bungkusan SPX dikira Shopee."
         }
       }
     },

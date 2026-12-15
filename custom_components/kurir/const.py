@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "kurir"
 NAME: Final = "Kurir"
-VERSION: Final = "0.3.1"
+VERSION: Final = "0.4.0"
 
 CONF_COUNTRY: Final = "country"
 CONF_ETRACKINGS_KEY: Final = "etrackings_api_key"
@@ -128,8 +128,14 @@ ATTR_USED: Final = "used"
 ATTR_EVENTS: Final = "events"
 ATTR_STATUS: Final = "status"
 ATTR_SOURCE: Final = "source"
+ATTR_SHOP: Final = "shop"
+
+# Shops a parcel can come from; the card shows a badge for each.
+SHOPS: Final = ["lazada", "shopee", "aliexpress", "amazon", "other"]
+SHOP_NAMES: Final = {"lazada": "Lazada", "shopee": "Shopee", "aliexpress": "AliExpress", "amazon": "Amazon", "other": ""}
 
 STORAGE_VERSION: Final = 1
 MAX_EVENTS_STORED: Final = 20
 
 CARD_URL: Final = "/kurir/kurir-card.js"
+ICONS_URL: Final = "/kurir/icons"

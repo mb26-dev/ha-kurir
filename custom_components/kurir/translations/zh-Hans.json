@@ -85,6 +85,10 @@
         "carrier": {
           "name": "快递公司",
           "description": "仅当 Kurir 无法从运单号识别快递公司时需要。"
+        },
+        "shop": {
+          "name": "商店",
+          "description": "包裹来自的商店（在卡片上显示为徽章）。未填写时，菜鸟包裹视为 AliExpress，SPX 包裹视为 Shopee。"
         }
       }
     },
@@ -99,6 +103,10 @@
         "name": {
           "name": "名称",
           "description": "找到的包裹的名称。"
+        },
+        "shop": {
+          "name": "商店",
+          "description": "包裹来自的商店（在卡片上显示为徽章）。未填写时，菜鸟包裹视为 AliExpress，SPX 包裹视为 Shopee。"
         }
       }
     },
@@ -139,6 +147,10 @@
         "source": {
           "name": "来源",
           "description": "来源名称，显示在卡片上。"
+        },
+        "shop": {
+          "name": "商店",
+          "description": "包裹来自的商店（在卡片上显示为徽章）。未填写时，菜鸟包裹视为 AliExpress，SPX 包裹视为 Shopee。"
         }
       }
     },

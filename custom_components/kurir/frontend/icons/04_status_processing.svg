@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+
+    <defs>
+      <radialGradient id="glow_04_status_processing" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.38"/>
+        <stop offset="65%" stop-color="#CBD5E1" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#CBD5E1" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glass_top_04_status_processing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#F8FAFC" stop-opacity="0.54"/>
+        <stop offset="50%" stop-color="#CBD5E1" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#64748B" stop-opacity="0.24"/>
+      </linearGradient>
+      <linearGradient id="glass_left_04_status_processing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#64748B" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="glass_right_04_status_processing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#64748B" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#22252A" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="stroke_04_status_processing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#F8FAFC"/>
+        <stop offset="45%" stop-color="#CBD5E1"/>
+        <stop offset="100%" stop-color="#64748B"/>
+      </linearGradient>
+      <linearGradient id="solid_04_status_processing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#F8FAFC"/>
+        <stop offset="100%" stop-color="#CBD5E1"/>
+      </linearGradient>
+      <linearGradient id="badge_bg_04_status_processing" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22252A" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#141518" stop-opacity="0.98"/>
+      </linearGradient>
+    </defs>
+    
+
+<g >
+
+    <circle cx="64" cy="64" r="48" fill="url(#glow_04_status_processing)"/>
+    <path d="M 24 38 L 34 38 L 43 76 C 44 79.5 47 82 50.5 82 L 84 82 C 87.5 82 90.5 79.5 91.5 76 L 97 52 L 38 52"
+          fill="url(#glass_left_04_status_processing)" stroke="url(#stroke_04_status_processing)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="51" y1="61" x2="86" y2="61" stroke="#F8FAFC" stroke-opacity="0.5" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="53" y1="71" x2="83" y2="71" stroke="#F8FAFC" stroke-opacity="0.4" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="49" cy="94" r="6" fill="url(#glass_top_04_status_processing)" stroke="url(#stroke_04_status_processing)" stroke-width="3.2"/>
+    <circle cx="83" cy="94" r="6" fill="url(#glass_top_04_status_processing)" stroke="url(#stroke_04_status_processing)" stroke-width="3.2"/>
+    
+    <g>
+      <circle cx="88" cy="39" r="19.3" fill="#121316" fill-opacity="0.94"/>
+      <circle cx="88" cy="39" r="15.5" fill="#22252A" stroke="url(#stroke_04_status_processing)" stroke-width="3.4"/>
+      <circle cx="88" cy="39" r="13.5" fill="url(#glass_top_04_status_processing)"/>
+      
+    <polyline points="88,32 88,40 93,43" fill="none" stroke="#F8FAFC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    </g>
+    
+    
+</g>
+</svg>

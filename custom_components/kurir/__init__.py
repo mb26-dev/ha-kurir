@@ -25,6 +25,7 @@ from .const import (
     ATTR_CARRIER,
     ATTR_EVENTS,
     ATTR_NAME,
+    ATTR_SHOP,
     ATTR_SOURCE,
     ATTR_STATUS,
     ATTR_TEXT,
@@ -32,12 +33,14 @@ from .const import (
     ATTR_USED,
     CARD_URL,
     DOMAIN,
+    ICONS_URL,
     SERVICE_ADD_FROM_TEXT,
     SERVICE_ADD_PARCEL,
     SERVICE_IMPORT_EVENTS,
     SERVICE_REFRESH,
     SERVICE_REMOVE_PARCEL,
     SERVICE_SET_ETRACKINGS_USAGE,
+    SHOPS,
     STATUSES,
     VERSION,
 )
@@ -55,12 +58,14 @@ ADD_SCHEMA = vol.Schema(
         vol.Required(ATTR_TRACKING_NUMBER): cv.string,
         vol.Optional(ATTR_NAME, default=""): cv.string,
         vol.Optional(ATTR_CARRIER): cv.string,
+        vol.Optional(ATTR_SHOP, default=""): vol.Any("", vol.In(SHOPS)),
     }
 )
 ADD_TEXT_SCHEMA = vol.Schema(
     {
         vol.Required(ATTR_TEXT): cv.string,
         vol.Optional(ATTR_NAME, default=""): cv.string,
+        vol.Optional(ATTR_SHOP, default=""): vol.Any("", vol.In(SHOPS)),
     }
 )
 REMOVE_SCHEMA = vol.Schema({vol.Required(ATTR_TRACKING_NUMBER): cv.string})
@@ -80,6 +85,7 @@ IMPORT_SCHEMA = vol.Schema(
         vol.Optional(ATTR_NAME, default=""): cv.string,
         vol.Optional(ATTR_STATUS, default=""): vol.Any("", vol.In(STATUSES)),
         vol.Optional(ATTR_SOURCE, default="Kurir Companion"): cv.string,
+        vol.Optional(ATTR_SHOP, default=""): vol.Any("", vol.In(SHOPS)),
     }
 )
 USAGE_SCHEMA = vol.Schema({vol.Required(ATTR_USED): vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))})
@@ -95,14 +101,20 @@ def _coordinator(hass: HomeAssistant) -> KurirCoordinator:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the card and the services."""
     card = Path(__file__).parent / "frontend" / "kurir-card.js"
-    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(card), True)])
+    icons = Path(__file__).parent / "frontend" / "icons"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card), True), StaticPathConfig(ICONS_URL, str(icons), True)]
+    )
     add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
 
     async def add_parcel(call: ServiceCall) -> ServiceResponse:
         coord = _coordinator(hass)
         try:
             added = await coord.async_add_parcel(
-                call.data[ATTR_TRACKING_NUMBER], call.data.get(ATTR_NAME, ""), call.data.get(ATTR_CARRIER)
+                call.data[ATTR_TRACKING_NUMBER],
+                call.data.get(ATTR_NAME, ""),
+                call.data.get(ATTR_CARRIER),
+                call.data.get(ATTR_SHOP, ""),
             )
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err
@@ -113,7 +125,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         found = find_tracking_numbers(call.data[ATTR_TEXT])
         added: list[str] = []
         for tn, carrier in found:
-            if await coord.async_add_parcel(tn, call.data.get(ATTR_NAME, ""), carrier):
+            if await coord.async_add_parcel(tn, call.data.get(ATTR_NAME, ""), carrier, call.data.get(ATTR_SHOP, "")):
                 added.append(tn)
         return {"found": [tn for tn, _ in found], "added": added}
 
@@ -132,6 +144,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 call.data.get(ATTR_NAME, ""),
                 call.data.get(ATTR_STATUS, ""),
                 call.data.get(ATTR_SOURCE, "Kurir Companion"),
+                call.data.get(ATTR_SHOP, ""),
             )
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err

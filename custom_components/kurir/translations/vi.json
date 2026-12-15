@@ -85,6 +85,10 @@
         "carrier": {
           "name": "Hãng vận chuyển",
           "description": "Chỉ cần khi Kurir không nhận ra hãng từ mã vận đơn."
+        },
+        "shop": {
+          "name": "Cửa hàng",
+          "description": "Cửa hàng gửi bưu kiện (hiển thị dạng huy hiệu trên thẻ). Nếu bỏ trống, bưu kiện Cainiao được coi là AliExpress và bưu kiện SPX là Shopee."
         }
       }
     },
@@ -99,6 +103,10 @@
         "name": {
           "name": "Tên",
           "description": "Tên cho các bưu kiện tìm được."
+        },
+        "shop": {
+          "name": "Cửa hàng",
+          "description": "Cửa hàng gửi bưu kiện (hiển thị dạng huy hiệu trên thẻ). Nếu bỏ trống, bưu kiện Cainiao được coi là AliExpress và bưu kiện SPX là Shopee."
         }
       }
     },
@@ -139,6 +147,10 @@
         "source": {
           "name": "Nguồn",
           "description": "Tên nguồn, hiển thị trên thẻ."
+        },
+        "shop": {
+          "name": "Cửa hàng",
+          "description": "Cửa hàng gửi bưu kiện (hiển thị dạng huy hiệu trên thẻ). Nếu bỏ trống, bưu kiện Cainiao được coi là AliExpress và bưu kiện SPX là Shopee."
         }
       }
     },

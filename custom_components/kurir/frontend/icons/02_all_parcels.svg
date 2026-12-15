@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+
+    <defs>
+      <radialGradient id="glow_02_all_parcels" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FACC15" stop-opacity="0.38"/>
+        <stop offset="65%" stop-color="#FACC15" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#FACC15" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glass_top_02_all_parcels" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.54"/>
+        <stop offset="50%" stop-color="#FACC15" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#CA8A04" stop-opacity="0.24"/>
+      </linearGradient>
+      <linearGradient id="glass_left_02_all_parcels" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FACC15" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#CA8A04" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="glass_right_02_all_parcels" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#CA8A04" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#3B2806" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="stroke_02_all_parcels" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FEF08A"/>
+        <stop offset="45%" stop-color="#FACC15"/>
+        <stop offset="100%" stop-color="#CA8A04"/>
+      </linearGradient>
+      <linearGradient id="solid_02_all_parcels" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FEF08A"/>
+        <stop offset="100%" stop-color="#FACC15"/>
+      </linearGradient>
+      <linearGradient id="badge_bg_02_all_parcels" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#3B2806" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#141518" stop-opacity="0.98"/>
+      </linearGradient>
+    </defs>
+    
+
+<g >
+
+    <circle cx="64" cy="64" r="48" fill="url(#glow_02_all_parcels)"/>
+    <g transform="translate(-13, -12) scale(0.76)" opacity="0.82">
+      <polygon points="36,52 64,66 64,96 36,82" fill="url(#glass_left_02_all_parcels)" stroke="url(#stroke_02_all_parcels)" stroke-width="3.6" stroke-linejoin="round"/>
+      <polygon points="64,66 92,52 92,82 64,96" fill="url(#glass_right_02_all_parcels)" stroke="url(#stroke_02_all_parcels)" stroke-width="3.6" stroke-linejoin="round"/>
+      <polygon points="64,38 92,52 64,66 36,52" fill="url(#glass_top_02_all_parcels)" stroke="url(#stroke_02_all_parcels)" stroke-width="3.6" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(11, 12) scale(0.84)">
+      <polygon points="34,50 64,65 64,97 34,82" fill="#18191D" stroke="url(#stroke_02_all_parcels)" stroke-width="3.6" stroke-linejoin="round"/>
+      <polygon points="34,50 64,65 64,97 34,82" fill="url(#glass_left_02_all_parcels)"/>
+      <polygon points="64,65 94,50 94,82 64,97" fill="#141518" stroke="url(#stroke_02_all_parcels)" stroke-width="3.6" stroke-linejoin="round"/>
+      <polygon points="64,65 94,50 94,82 64,97" fill="url(#glass_right_02_all_parcels)"/>
+      <polygon points="64,35 94,50 64,65 34,50" fill="#1D1F24" stroke="url(#stroke_02_all_parcels)" stroke-width="3.6" stroke-linejoin="round"/>
+      <polygon points="64,35 94,50 64,65 34,50" fill="url(#glass_top_02_all_parcels)"/>
+      <line x1="49" y1="42.5" x2="79" y2="57.5" stroke="#FEF08A" stroke-width="3.4" stroke-linecap="round" opacity="0.88"/>
+    </g>
+    
+</g>
+</svg>

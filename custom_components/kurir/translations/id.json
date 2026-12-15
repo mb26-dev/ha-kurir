@@ -85,6 +85,10 @@
         "carrier": {
           "name": "Kurir",
           "description": "Hanya perlu jika Kurir tidak bisa mengenali kurir dari nomornya."
+        },
+        "shop": {
+          "name": "Toko",
+          "description": "Toko asal paket (ditampilkan sebagai lencana di kartu). Tanpa ini, paket Cainiao dianggap AliExpress dan paket SPX dianggap Shopee."
         }
       }
     },
@@ -99,6 +103,10 @@
         "name": {
           "name": "Nama",
           "description": "Nama untuk paket yang ditemukan."
+        },
+        "shop": {
+          "name": "Toko",
+          "description": "Toko asal paket (ditampilkan sebagai lencana di kartu). Tanpa ini, paket Cainiao dianggap AliExpress dan paket SPX dianggap Shopee."
         }
       }
     },
@@ -139,6 +147,10 @@
         "source": {
           "name": "Sumber",
           "description": "Nama sumber, ditampilkan di kartu."
+        },
+        "shop": {
+          "name": "Toko",
+          "description": "Toko asal paket (ditampilkan sebagai lencana di kartu). Tanpa ini, paket Cainiao dianggap AliExpress dan paket SPX dianggap Shopee."
         }
       }
     },

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+
+    <defs>
+      <radialGradient id="glow_05_status_packed" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.38"/>
+        <stop offset="65%" stop-color="#A78BFA" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#A78BFA" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glass_top_05_status_packed" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#DDD6FE" stop-opacity="0.54"/>
+        <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.24"/>
+      </linearGradient>
+      <linearGradient id="glass_left_05_status_packed" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="glass_right_05_status_packed" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#211938" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="stroke_05_status_packed" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#DDD6FE"/>
+        <stop offset="45%" stop-color="#A78BFA"/>
+        <stop offset="100%" stop-color="#7C3AED"/>
+      </linearGradient>
+      <linearGradient id="solid_05_status_packed" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#DDD6FE"/>
+        <stop offset="100%" stop-color="#A78BFA"/>
+      </linearGradient>
+      <linearGradient id="badge_bg_05_status_packed" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#211938" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#141518" stop-opacity="0.98"/>
+      </linearGradient>
+    </defs>
+    
+
+<g >
+
+    <circle cx="60" cy="61" r="48" fill="url(#glow_05_status_packed)"/>
+    <polygon points="28,52 60,69 60,105 28,88"
+             fill="url(#glass_left_05_status_packed)" stroke="url(#stroke_05_status_packed)" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="60,69 92,52 92,88 60,105"
+             fill="url(#glass_right_05_status_packed)" stroke="url(#stroke_05_status_packed)" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="60,35 92,52 60,69 28,52"
+             fill="url(#glass_top_05_status_packed)" stroke="url(#stroke_05_status_packed)" stroke-width="3.6" stroke-linejoin="round"/>
+    
+        <polygon points="52.3,39.1 84.3,56.1 76.6,60.2 44.6,43.2"
+                 fill="url(#solid_05_status_packed)" fill-opacity="0.52"/>
+        <polygon points="76.6,60.2 84.3,56.1 84.3,69.0 76.6,73.1"
+                 fill="url(#solid_05_status_packed)" fill-opacity="0.72"/>
+        
+    <polyline points="31,51 60,37.5 89,51"
+              fill="none" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="36" y1="77" x2="45" y2="81.5"
+          stroke="#DDD6FE" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="36" y1="82" x2="41" y2="84.5"
+          stroke="#A78BFA" stroke-opacity="0.62" stroke-width="2.2" stroke-linecap="round"/>
+    
+    <g>
+      <circle cx="90" cy="88" r="19.3" fill="#121316" fill-opacity="0.94"/>
+      <circle cx="90" cy="88" r="15.5" fill="#211938" stroke="url(#stroke_05_status_packed)" stroke-width="3.4"/>
+      <circle cx="90" cy="88" r="13.5" fill="url(#glass_top_05_status_packed)"/>
+      
+    <path d="M 85 88 L 89 92 L 97 83" fill="none" stroke="#DDD6FE" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    </g>
+    
+</g>
+</svg>

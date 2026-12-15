@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+
+    <defs>
+      <radialGradient id="glow_11_status_returned" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FB923C" stop-opacity="0.38"/>
+        <stop offset="65%" stop-color="#FB923C" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#FB923C" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glass_top_11_status_returned" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FED7AA" stop-opacity="0.54"/>
+        <stop offset="50%" stop-color="#FB923C" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#EA580C" stop-opacity="0.24"/>
+      </linearGradient>
+      <linearGradient id="glass_left_11_status_returned" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FB923C" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#EA580C" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="glass_right_11_status_returned" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#EA580C" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#2E190E" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="stroke_11_status_returned" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FED7AA"/>
+        <stop offset="45%" stop-color="#FB923C"/>
+        <stop offset="100%" stop-color="#EA580C"/>
+      </linearGradient>
+      <linearGradient id="solid_11_status_returned" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FED7AA"/>
+        <stop offset="100%" stop-color="#FB923C"/>
+      </linearGradient>
+      <linearGradient id="badge_bg_11_status_returned" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#2E190E" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#141518" stop-opacity="0.98"/>
+      </linearGradient>
+    </defs>
+    
+
+<g >
+
+    <circle cx="60" cy="61" r="48" fill="url(#glow_11_status_returned)"/>
+    <polygon points="28,52 60,69 60,105 28,88"
+             fill="url(#glass_left_11_status_returned)" stroke="url(#stroke_11_status_returned)" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="60,69 92,52 92,88 60,105"
+             fill="url(#glass_right_11_status_returned)" stroke="url(#stroke_11_status_returned)" stroke-width="3.6" stroke-linejoin="round"/>
+    <polygon points="60,35 92,52 60,69 28,52"
+             fill="url(#glass_top_11_status_returned)" stroke="url(#stroke_11_status_returned)" stroke-width="3.6" stroke-linejoin="round"/>
+    
+        <polygon points="52.3,39.1 84.3,56.1 76.6,60.2 44.6,43.2"
+                 fill="url(#solid_11_status_returned)" fill-opacity="0.52"/>
+        <polygon points="76.6,60.2 84.3,56.1 84.3,69.0 76.6,73.1"
+                 fill="url(#solid_11_status_returned)" fill-opacity="0.72"/>
+        
+    <polyline points="31,51 60,37.5 89,51"
+              fill="none" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="36" y1="77" x2="45" y2="81.5"
+          stroke="#FED7AA" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="36" y1="82" x2="41" y2="84.5"
+          stroke="#FB923C" stroke-opacity="0.62" stroke-width="2.2" stroke-linecap="round"/>
+    
+    <g>
+      <circle cx="90" cy="88" r="19.8" fill="#121316" fill-opacity="0.94"/>
+      <circle cx="90" cy="88" r="16" fill="#2E190E" stroke="url(#stroke_11_status_returned)" stroke-width="3.4"/>
+      <circle cx="90" cy="88" r="14" fill="url(#glass_top_11_status_returned)"/>
+      
+    <path d="M 85 85 L 93 85 C 96 85 98 87 98 89.5 C 98 92 96 94 93 94 L 84 94"
+          fill="none" stroke="#FED7AA" stroke-width="2.8" stroke-linecap="round"/>
+    <polyline points="88,81 84,85 88,89" fill="none" stroke="#FED7AA" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    </g>
+    
+</g>
+</svg>

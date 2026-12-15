@@ -362,5 +362,20 @@ class ImportMergeTest(unittest.TestCase):
         self.assertEqual(carriers.merge_tracks(delivered, late).status, "delivered")
 
 
+class ShopAndPlaceTest(unittest.TestCase):
+    def test_default_shop(self):
+        self.assertEqual(carriers.default_shop("cainiao"), "aliexpress")
+        self.assertEqual(carriers.default_shop("spx"), "shopee")
+        self.assertEqual(carriers.default_shop("flash"), "")
+        self.assertEqual(carriers.default_shop(""), "")
+
+    def test_stored_thai_location_is_translated(self):
+        stored = {"status": "out_for_delivery", "events": [{"time": "2026-12-09T11:00:00+07:00", "event": "Out for delivery", "location": "เมืองกระบี่"}], "location": "เมืองกระบี่"}
+        res = carriers.TrackResult.from_dict({"tracking_number": "X3", "carrier": "flash", **stored})
+        self.assertEqual(res.location, "Krabi")
+        self.assertEqual(res.events[0].location, "Krabi")
+        self.assertEqual(carriers.scrub_location("ร้านไม่รู้จัก"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

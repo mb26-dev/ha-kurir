@@ -85,6 +85,10 @@
         "carrier": {
           "name": "Courier",
           "description": "Only needed when Kurir cannot tell the courier from the number."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Shop the parcel comes from (shown as a badge on the card). Without it, Cainiao parcels count as AliExpress and SPX parcels as Shopee."
         }
       }
     },
@@ -99,6 +103,10 @@
         "name": {
           "name": "Name",
           "description": "Name for the parcels found."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Shop the parcel comes from (shown as a badge on the card). Without it, Cainiao parcels count as AliExpress and SPX parcels as Shopee."
         }
       }
     },
@@ -139,6 +147,10 @@
         "source": {
           "name": "Source",
           "description": "Name of the source, shown on the card."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Shop the parcel comes from (shown as a badge on the card). Without it, Cainiao parcels count as AliExpress and SPX parcels as Shopee."
         }
       }
     },

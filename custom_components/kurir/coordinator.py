@@ -23,6 +23,7 @@ from .carriers import (
     fetch_etrackings,
     fetch_flash,
     fetch_spx,
+    default_shop,
     imported_track,
     merge_tracks,
     normalize_tracking_number,
@@ -53,6 +54,7 @@ from .const import (
     FLASH_MAX_BATCH,
     SPX_HOSTS,
     STATUS_DELIVERED,
+    STATUS_RETURNED,
     STATUS_PENDING,
     STATUS_UNKNOWN,
     STORAGE_VERSION,
@@ -145,8 +147,10 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         """Register a callback(tracking_number) that runs when a parcel is removed."""
         self._removal_listeners.append(listener)
 
-    async def async_add_parcel(self, tracking_number: str, name: str = "", carrier: str | None = None) -> bool:
-        """Add a parcel. Returns False if it was already tracked (its name is updated)."""
+    async def async_add_parcel(
+        self, tracking_number: str, name: str = "", carrier: str | None = None, shop: str = ""
+    ) -> bool:
+        """Add a parcel. Returns False if it was already tracked (its name and shop are updated)."""
         tn = normalize_tracking_number(tracking_number)
         if not tn:
             raise ValueError("Empty tracking number")
@@ -157,8 +161,11 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 f"(flash, spx, cainiao, or an eTrackings courier: {', '.join(sorted(ETRACKINGS_COURIERS))})"
             )
         if tn in self.parcels:
-            if name:
-                self.parcels[tn]["name"] = name
+            if name or shop:
+                if name:
+                    self.parcels[tn]["name"] = name
+                if shop:
+                    self.parcels[tn]["shop"] = shop
                 await self._async_save()
                 self.async_update_listeners()
             return False
@@ -166,6 +173,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             "tracking_number": tn,
             "name": name or tn,
             "carrier": carrier,
+            "shop": shop,
             "added": dt_util.utcnow().isoformat(),
             "track": None,
             "etrackings_last": "",
@@ -195,6 +203,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         name: str = "",
         status: str = "",
         source: str = "Kurir Companion",
+        shop: str = "",
     ) -> dict[str, Any]:
         """Merge a timeline read by another source (e.g. the Kurir Companion app).
 
@@ -211,6 +220,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 "tracking_number": tn,
                 "name": name or tn,
                 "carrier": carrier,
+                "shop": shop,
                 "added": dt_util.utcnow().isoformat(),
                 "track": None,
                 "etrackings_last": "",
@@ -218,6 +228,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             added = True
         elif name and self.parcels[tn].get("name") in ("", tn):
             self.parcels[tn]["name"] = name
+        if shop:
+            self.parcels[tn]["shop"] = shop
         parcel = self.parcels[tn]
         new = imported_track(tn, parcel["carrier"], events, status, source)
         old_dict = parcel.get("track") or {}
@@ -478,6 +490,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                     "delivered_at": track.get("delivered_at", ""),
                     "events": (track.get("events") or [])[:8],
                     "source": track.get("source", ""),
+                    "shop": parcel_shop(parcel),
+                    "idle_days": idle_days(parcel),
                 }
             )
         order = {"failed_attempt": 0, "out_for_delivery": 1, "in_transit": 2, "packed": 3, "pending": 4, "unknown": 5, "returned": 6, "delivered": 7}
@@ -500,3 +514,19 @@ def _neg_time(value: str) -> float:
     """Sort helper: newest first."""
     parsed = _parse(value)
     return -parsed.timestamp() if parsed else 0.0
+
+
+def parcel_shop(parcel: dict[str, Any]) -> str:
+    """Shop of a parcel: as given, else guessed from the courier (Cainiao = AliExpress, SPX = Shopee)."""
+    return parcel.get("shop") or default_shop(parcel.get("carrier") or "")
+
+
+def idle_days(parcel: dict[str, Any]) -> int:
+    """Whole days since the parcel's last scan (or since it was added); 0 once it is delivered or returned."""
+    track = parcel.get("track") or {}
+    if track.get("status") in (STATUS_DELIVERED, STATUS_RETURNED):
+        return 0
+    last = _parse(track.get("time") or "") or _parse(parcel.get("added") or "")
+    if not last:
+        return 0
+    return max(0, int((dt_util.utcnow() - last).total_seconds() // 86400))

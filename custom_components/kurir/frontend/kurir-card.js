@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "0.2.0";
+const KURIR_CARD_VERSION = "0.4.0";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -18,6 +18,7 @@ const KURIR_I18N = {
     empty: "No parcels tracked. Use the kurir.add_parcel action to add one.",
     flash_blocked: "Flash Express is blocking automated requests right now; Flash parcels keep their last status",
     fallback: " (eTrackings fallback active)",
+    stalled: "No new scan for {d} days",
     ev: {},
   },
   de: {
@@ -31,6 +32,7 @@ const KURIR_I18N = {
     empty: "Keine Pakete. Füge eins mit der Aktion kurir.add_parcel hinzu.",
     flash_blocked: "Flash Express blockiert gerade automatische Abfragen; Flash-Pakete behalten ihren letzten Status",
     fallback: " (eTrackings-Ausweichweg aktiv)",
+    stalled: "Seit {d} Tagen kein neuer Scan",
     ev: {
       "Delivery details updated": "Zustelldaten aktualisiert",
       "Arrived at origin port": "Im Abgangshafen angekommen",
@@ -74,6 +76,7 @@ const KURIR_I18N = {
     empty: "ยังไม่มีพัสดุ ใช้ action kurir.add_parcel เพื่อเพิ่ม",
     flash_blocked: "ขณะนี้ Flash Express บล็อกคำขออัตโนมัติ พัสดุ Flash จะแสดงสถานะล่าสุด",
     fallback: " (ใช้ eTrackings สำรองอยู่)",
+    stalled: "ไม่มีการสแกนใหม่ {d} วัน",
     ev: {
       "Delivery details updated": "อัปเดตข้อมูลการจัดส่งแล้ว",
       "Arrived at origin port": "ถึงท่าต้นทางแล้ว",
@@ -117,6 +120,7 @@ const KURIR_I18N = {
     empty: "Chưa có bưu kiện. Dùng hành động kurir.add_parcel để thêm.",
     flash_blocked: "Flash Express đang chặn truy vấn tự động; bưu kiện Flash giữ trạng thái gần nhất",
     fallback: " (đang dùng eTrackings dự phòng)",
+    stalled: "Không có lần quét mới trong {d} ngày",
     ev: {
       "Delivery details updated": "Đã cập nhật thông tin giao hàng",
       "Arrived at origin port": "Đã đến cảng xuất phát",
@@ -160,6 +164,7 @@ const KURIR_I18N = {
     empty: "Belum ada paket. Gunakan aksi kurir.add_parcel untuk menambah.",
     flash_blocked: "Flash Express sedang memblokir permintaan otomatis; paket Flash tetap pada status terakhir",
     fallback: " (cadangan eTrackings aktif)",
+    stalled: "Tidak ada pemindaian baru selama {d} hari",
     ev: {
       "Delivery details updated": "Detail pengiriman diperbarui",
       "Arrived at origin port": "Tiba di pelabuhan asal",
@@ -203,6 +208,7 @@ const KURIR_I18N = {
     empty: "Tiada bungkusan. Gunakan tindakan kurir.add_parcel untuk menambah.",
     flash_blocked: "Flash Express sedang menyekat permintaan automatik; bungkusan Flash kekal pada status terakhir",
     fallback: " (sandaran eTrackings aktif)",
+    stalled: "Tiada imbasan baharu selama {d} hari",
     ev: {
       "Delivery details updated": "Butiran penghantaran dikemas kini",
       "Arrived at origin port": "Tiba di pelabuhan asal",
@@ -246,6 +252,7 @@ const KURIR_I18N = {
     empty: "暂无包裹。使用 kurir.add_parcel 动作添加。",
     flash_blocked: "Flash Express 目前拦截自动查询；Flash 包裹保持最后状态",
     fallback: "（eTrackings 备用已启用）",
+    stalled: "已 {d} 天没有新的扫描",
     ev: {
       "Delivery details updated": "配送信息已更新",
       "Arrived at origin port": "已到达始发港",
@@ -287,16 +294,30 @@ const kurirLang = (hass) => {
   return KURIR_I18N[base] ? base : "en";
 };
 
+// c = colour, i = Material icon (used with icons: false), f = file of the Kurir icon set
 const KURIR_LOOK = {
-  pending: { c: "#9e9e9e", i: "mdi:cart-outline", t: "Pending" },
-  packed: { c: "#b388ff", i: "mdi:package-variant-closed", t: "Packed" },
-  in_transit: { c: "#00bcd4", i: "mdi:truck-delivery", t: "In transit" },
-  out_for_delivery: { c: "#f9a825", i: "mdi:truck-fast", t: "Out for delivery" },
-  failed_attempt: { c: "#f44336", i: "mdi:alert-circle-outline", t: "Attempt failed" },
-  delivered: { c: "#4caf50", i: "mdi:package-variant-closed-check", t: "Delivered" },
-  returned: { c: "#ff7043", i: "mdi:keyboard-return", t: "Returned" },
-  unknown: { c: "#9e9e9e", i: "mdi:package-variant", t: "Unknown" },
+  pending: { c: "#CBD5E1", i: "mdi:cart-outline", f: "04_status_processing", t: "Pending" },
+  packed: { c: "#A78BFA", i: "mdi:package-variant-closed", f: "05_status_packed", t: "Packed" },
+  in_transit: { c: "#22D3EE", i: "mdi:truck-delivery", f: "06_status_shipped", t: "In transit" },
+  out_for_delivery: { c: "#FACC15", i: "mdi:truck-fast", f: "08_status_out_for_delivery", t: "Out for delivery" },
+  failed_attempt: { c: "#F87171", i: "mdi:alert-circle-outline", f: "10_status_delayed", t: "Attempt failed" },
+  delivered: { c: "#4ADE80", i: "mdi:package-variant-closed-check", f: "09_status_delivered", t: "Delivered" },
+  returned: { c: "#FB923C", i: "mdi:keyboard-return", f: "11_status_returned", t: "Returned" },
+  unknown: { c: "#CBD5E1", i: "mdi:package-variant", f: "02_all_parcels", t: "Unknown" },
 };
+
+// Scans at a sorting centre get the hub icon instead of the truck.
+const KURIR_HUB = /hub|sorting|warehouse|distribution|centre|center|\bDC\b|depot|customs|port/i;
+
+// Shop badges; only these keys are ever put into an image path.
+const KURIR_SHOPS = {
+  lazada: { f: "12_shop_lazada", n: "Lazada", c: "#22D3EE" },
+  shopee: { f: "13_shop_shopee", n: "Shopee", c: "#FB923C" },
+  aliexpress: { f: "14_shop_aliexpress", n: "AliExpress", c: "#F87171" },
+  amazon: { f: "15_shop_amazon", n: "Amazon", c: "#FACC15" },
+};
+
+const KURIR_ICON_BASE = "/kurir/icons/";
 
 const kurirEsc = (s) =>
   String(s === undefined || s === null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -307,6 +328,8 @@ class KurirCard extends HTMLElement {
       show_delivered: true,
       show_history: true,
       max_items: 20,
+      icons: true,
+      stall_days: 4,
       ...config,
     };
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -339,6 +362,12 @@ class KurirCard extends HTMLElement {
 
   get _t() {
     return KURIR_I18N[kurirLang(this._hass)];
+  }
+
+  // Kurir icon (or the Material icon when icons: false). file and mdi are constants, never user data.
+  _ico(file, mdi, color, cls) {
+    if (this._config.icons === false) return `<ha-icon class="${cls}" icon="${mdi}" style="color:${color}"></ha-icon>`;
+    return `<img class="${cls}" src="${KURIR_ICON_BASE}${file}.svg?v=${KURIR_CARD_VERSION}" alt="" loading="lazy">`;
   }
 
   _ev(name) {
@@ -389,18 +418,21 @@ class KurirCard extends HTMLElement {
     for (const k of Object.keys(rawCounts)) { const n = parseInt(rawCounts[k], 10); counts[k] = Number.isFinite(n) && n > 0 ? n : 0; }
     const onWay = (counts.in_transit || 0) + (counts.failed_attempt || 0);
     const tiles = [
-      ["mdi:package-variant-closed", (counts.pending || 0) + (counts.packed || 0), T.tiles[0], KURIR_LOOK.packed.c],
-      ["mdi:truck-delivery", onWay, T.tiles[1], KURIR_LOOK.in_transit.c],
-      ["mdi:truck-fast", counts.out_for_delivery || 0, T.tiles[2], KURIR_LOOK.out_for_delivery.c],
-      ["mdi:package-variant-closed-check", counts.delivered || 0, T.tiles[3], KURIR_LOOK.delivered.c],
+      [KURIR_LOOK.packed, (counts.pending || 0) + (counts.packed || 0), T.tiles[0]],
+      [KURIR_LOOK.in_transit, onWay, T.tiles[1]],
+      [KURIR_LOOK.out_for_delivery, counts.out_for_delivery || 0, T.tiles[2]],
+      [KURIR_LOOK.delivered, counts.delivered || 0, T.tiles[3]],
     ]
       .map(
-        ([icon, n, label, c]) => `
+        ([look, n, label]) => {
+          const c = look.c;
+          return `
         <div class="tile" style="background:${c}1f;border-color:${c}66;${n === 0 ? "opacity:.45;" : ""}">
-          <ha-icon icon="${icon}" style="color:${c}"></ha-icon>
+          ${this._ico(look.f, look.i, c, "ti")}
           <span class="num" style="color:${c}">${n}</span>
           <span class="lbl" style="color:${c}">${label}</span>
-        </div>`
+        </div>`;
+        }
       )
       .join("");
 
@@ -408,9 +440,19 @@ class KurirCard extends HTMLElement {
       .map((r) => {
         const L = KURIR_LOOK[r.status] || KURIR_LOOK.unknown;
         const open = this._open.has(r.tracking_number);
+        const idle = parseInt(r.idle_days, 10);
+        const stallAt = parseInt(cfg.stall_days, 10);
+        const stalled = stallAt > 0 && Number.isFinite(idle) && idle >= stallAt && r.status !== "delivered" && r.status !== "returned";
+        const hub = r.status === "in_transit" && KURIR_HUB.test(r.event || "");
+        const dotFile = stalled ? "10_status_delayed" : hub ? "07_status_hub_transit" : L.f;
+        const dotColor = stalled ? KURIR_LOOK.failed_attempt.c : L.c;
+        const shop = KURIR_SHOPS[r.shop];
         const evLine = r.event
-          ? `<div class="ev" style="color:${L.c}"><ha-icon icon="${L.i}" style="color:${L.c}"></ha-icon>${kurirEsc(this._ev(r.event))}${r.location ? " · " + kurirEsc(r.location) : ""}<span class="muted"> · ${this._time(r.time)}</span></div>`
+          ? `<div class="ev" style="color:${L.c}">${kurirEsc(this._ev(r.event))}${r.location ? " · " + kurirEsc(r.location) : ""}<span class="muted"> · ${this._time(r.time)}</span></div>`
           : `<div class="ev muted">${kurirEsc(T.first_scan)}</div>`;
+        const stallLine = stalled
+          ? `<div class="stall">${kurirEsc((T.stalled || KURIR_I18N.en.stalled).replace("{d}", String(idle)))}</div>`
+          : "";
         const hist =
           cfg.show_history && Array.isArray(r.events) && r.events.length > 1
             ? `<div class="histtoggle" data-tn="${kurirEsc(r.tracking_number)}">${open ? "▾" : "▸"} ${kurirEsc(T.history)} (${r.events.length})</div>` +
@@ -425,15 +467,19 @@ class KurirCard extends HTMLElement {
             : "";
         return `
         <div class="item">
-          <div class="dot" style="background:${L.c}1f"><ha-icon icon="${L.i}" style="color:${L.c}"></ha-icon></div>
+          <div class="dot" style="background:${dotColor}1a;border-color:${dotColor}55">${this._ico(dotFile, stalled ? KURIR_LOOK.failed_attempt.i : L.i, dotColor, "di")}</div>
           <div class="body">
             <div class="name">${kurirEsc(r.name)}</div>
             <div class="meta">${kurirEsc(r.carrier_name || r.carrier)} · <span class="mono">${kurirEsc(r.tracking_number)}</span></div>
             ${evLine}
+            ${stallLine}
             ${this._bar(r.step || 1, L)}
             ${hist}
           </div>
-          <div class="chip" style="color:${L.c};background:${L.c}22;border-color:${L.c}66">${kurirEsc(T.state[r.status] || T.state.unknown)}</div>
+          <div class="side">
+            <div class="chip" style="color:${L.c};background:${L.c}22;border-color:${L.c}66">${kurirEsc(T.state[r.status] || T.state.unknown)}</div>
+            ${shop ? `<div class="shop" style="color:${shop.c};border-color:${shop.c}55;background:${shop.c}14">${cfg.icons === false ? "" : `<img src="${KURIR_ICON_BASE}${shop.f}.svg?v=${KURIR_CARD_VERSION}" alt="">`}${shop.n}</div>` : ""}
+          </div>
         </div>`;
       })
       .join("");
@@ -447,16 +493,23 @@ class KurirCard extends HTMLElement {
         ha-card { padding: 14px 16px; }
         .head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
         .head ha-icon { --mdc-icon-size: 26px; color: var(--primary-color); }
+        .head img.hi { width: 34px; height: 34px; margin: -4px 0; }
         .title { font-size: 17px; font-weight: 700; color: var(--primary-text-color); }
         .tiles { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:8px; }
         .tile { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 2px 8px; border-radius:14px; border:1px solid; min-width:0; }
         .tile ha-icon { --mdc-icon-size: 20px; }
+        .tile img.ti { width: 30px; height: 30px; margin-bottom: -2px; }
         .num { font-size: 22px; font-weight: 900; line-height: 1.1; }
         .lbl { font-size: 9px; font-weight: 700; text-align:center; line-height:1.15; text-transform: uppercase; }
         .item { display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid var(--divider-color, rgba(127,127,127,.2)); }
         .item:last-child { border-bottom: none; }
-        .dot { flex:0 0 30px; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+        .dot { flex:0 0 34px; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid transparent; box-sizing:border-box; }
         .dot ha-icon { --mdc-icon-size: 17px; }
+        .dot img.di { width: 28px; height: 28px; }
+        .side { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+        .shop { display:inline-flex; align-items:center; gap:3px; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.02em; border:1px solid; border-radius:8px; padding:1px 6px 1px 3px; line-height:14px; white-space:nowrap; }
+        .shop img { width:14px; height:14px; }
+        .stall { font-size:11px; font-weight:700; color:#F87171; margin-top:3px; }
         .body { flex:1 1 auto; min-width:0; }
         .name { font-size:13px; font-weight:700; color: var(--primary-text-color); line-height:1.3; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
         .meta { font-size:10px; color: var(--secondary-text-color); margin-top:2px; overflow-wrap:anywhere; }
@@ -479,7 +532,7 @@ class KurirCard extends HTMLElement {
         .list { margin-top: 8px; }
       </style>
       <ha-card>
-        <div class="head"><ha-icon icon="mdi:truck-fast"></ha-icon><div class="title">${kurirEsc(title)}</div></div>
+        <div class="head">${this._ico("01_orders_box", "mdi:truck-fast", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div></div>
         <div class="tiles">${tiles}</div>
         <div class="list">${items || `<div class="empty">${kurirEsc(T.empty)}</div>`}</div>
         ${warn}

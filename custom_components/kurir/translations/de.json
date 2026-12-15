@@ -85,6 +85,10 @@
         "carrier": {
           "name": "Kurier",
           "description": "Nur nötig, wenn Kurir den Kurier nicht an der Nummer erkennt."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Shop, aus dem das Paket kommt (als Abzeichen auf der Karte). Ohne Angabe gelten Cainiao-Pakete als AliExpress und SPX-Pakete als Shopee."
         }
       }
     },
@@ -99,6 +103,10 @@
         "name": {
           "name": "Name",
           "description": "Name für die gefundenen Pakete."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Shop, aus dem das Paket kommt (als Abzeichen auf der Karte). Ohne Angabe gelten Cainiao-Pakete als AliExpress und SPX-Pakete als Shopee."
         }
       }
     },
@@ -139,6 +147,10 @@
         "source": {
           "name": "Quelle",
           "description": "Name der Quelle, wird auf der Karte angezeigt."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Shop, aus dem das Paket kommt (als Abzeichen auf der Karte). Ohne Angabe gelten Cainiao-Pakete als AliExpress und SPX-Pakete als Shopee."
         }
       }
     },

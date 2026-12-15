@@ -23,7 +23,7 @@ from .const import (
     STATUS_STEP,
     STATUSES,
 )
-from .coordinator import KurirCoordinator
+from .coordinator import KurirCoordinator, idle_days, parcel_shop
 
 STATUS_ICONS = {
     "pending": "mdi:cart-outline",
@@ -162,6 +162,8 @@ class KurirParcelSensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
             "event_time": track.get("time", ""),
             "delivered_at": track.get("delivered_at", ""),
             "source": track.get("source", ""),
+            "shop": parcel_shop(parcel),
+            "idle_days": idle_days(parcel),
             "added": parcel.get("added", ""),
             "events": (track.get("events") or [])[:10],
         }

@@ -8,7 +8,7 @@ Flash Express · Shopee Express (SPX) · AliExpress (Cainiao) · more couriers t
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v0.3.1"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v0.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -21,6 +21,9 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **AliExpress parcels** – Cainiao package numbers (`AP…`, `LP…`) are tracked from the warehouse in China through export and import customs to the local courier, without an account.
 - **Readable places** – Thai province names and the Chinese place names of cross-border parcels (e.g. `浙江,嘉兴市`) are shown in English (`Zhejiang, Jiaxing`); unknown Chinese places show as `China`.
 - **Failed delivery attempts** are a status of their own (`failed_attempt`) and are shown in red.
+- **Own icon set** – every status, sorting hubs, the shops and the card header have their own glowing icons, made for dark dashboards. See [Icons](#icons).
+- **Shop badges** – each parcel shows where it was ordered (Lazada, Shopee, AliExpress, Amazon). Set it with `shop` when you add a parcel; Cainiao parcels count as AliExpress and Shopee Express parcels as Shopee on their own.
+- **Stuck parcels stand out** – when a parcel has had no new scan for a few days (default 4, card option `stall_days`), the card shows it in red with *No new scan for N days*. The parcel sensors carry `idle_days` for your own automations.
 - **Events for automations** – `kurir_parcel_update` fires on every new scan, with status, event, place and time. Build your own phone notifications from it.
 - **Two sources, one timeline** – `kurir.import_events` merges a scan history read elsewhere (e.g. by the [Kurir Companion](https://github.com/mb26-dev/kurir-companion) app from the Shopee and Lazada apps) with the courier data. Events of both are combined without duplicates, the newest source decides the status, and while the imported data is fresh the paid eTrackings fallback is skipped for that parcel. Without the app nothing changes: Kurir keeps using the couriers and eTrackings.
 - **Add parcels from any text** – `kurir.add_from_text` finds tracking numbers in an e-mail body or a push notification and starts tracking them.
@@ -37,7 +40,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
   <tr>
     <td align="center" valign="top" width="50%">
       <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/card.png" alt="Kurir card with several parcels" width="100%"><br>
-      <sub><b>Kurir card</b> – every parcel with courier, last scan, place and progress. A failed delivery attempt is shown in red; AliExpress parcels come in through Cainiao.</sub>
+      <sub><b>Kurir card</b> – every parcel with its shop, courier, last scan, place and progress. A failed delivery attempt and a parcel without a new scan for days are shown in red; AliExpress parcels come in through Cainiao.</sub>
     </td>
     <td align="center" valign="top" width="50%">
       <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/card-history.png" alt="Scan history of one parcel" width="100%"><br>
@@ -57,6 +60,14 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 </table>
 
 <sub>The screenshots use demo parcels; tracking numbers and places are made up.</sub>
+
+## Icons
+
+Kurir comes with its own icon set (16 SVG icons) for the statuses, sorting hubs, shops and the card header. The card uses them automatically; set `icons: false` in the card to go back to the Material Design icons of your theme.
+
+<p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/icons.png" alt="Kurir icon set" width="100%"></p>
+
+The icons are served by the integration under `/kurir/icons/<name>.svg`, so you can use them in your own cards too, e.g. `/kurir/icons/09_status_delivered.svg`.
 
 ## Couriers and countries
 
@@ -124,7 +135,10 @@ action: kurir.add_parcel
 data:
   tracking_number: SPXTH06735947878B
   name: Broadlink RM4C mini
+  shop: shopee   # optional: lazada, shopee, aliexpress, amazon, other
 ```
+
+`shop` is shown as a badge on the card. `kurir.add_from_text` and `kurir.import_events` accept it as well.
 
 AliExpress parcel (Cainiao package number from the shipping mail):
 
@@ -196,7 +210,7 @@ data:
 ## Entities
 
 - **`sensor.kurir_parcels_on_the_way`** – number of parcels not yet delivered. Attributes: `parcels` (list used by the card), `counts` per status, `flash_blocked`, `etrackings_used_this_month` (requests in the current quota period), `etrackings_limit`, `etrackings_quota_renews`, `etrackings_today` (requests used / allowed today).
-- **One sensor per parcel** – state is one of `pending`, `packed`, `in_transit`, `out_for_delivery`, `failed_attempt`, `delivered`, `returned`, `unknown`. Attributes: `tracking_number`, `carrier`, `event`, `location`, `event_time`, `step`, `delivered_at`, `events`.
+- **One sensor per parcel** – state is one of `pending`, `packed`, `in_transit`, `out_for_delivery`, `failed_attempt`, `delivered`, `returned`, `unknown`. Attributes: `tracking_number`, `carrier`, `shop`, `event`, `location`, `event_time`, `step`, `delivered_at`, `idle_days` (whole days since the last scan, 0 once delivered), `source`, `events`.
 
 ## Event `kurir_parcel_update`
 
@@ -246,6 +260,8 @@ title: Parcels
 show_delivered: true
 show_history: true
 max_items: 20
+icons: true        # false = Material Design icons instead of the Kurir icon set
+stall_days: 4      # mark parcels without a new scan for this many days (0 = off)
 ```
 
 ## Companion app for Android

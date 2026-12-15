@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+
+    <defs>
+      <radialGradient id="glow_07_status_hub_transit" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.38"/>
+        <stop offset="65%" stop-color="#22D3EE" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glass_top_07_status_hub_transit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A5F3FC" stop-opacity="0.54"/>
+        <stop offset="50%" stop-color="#22D3EE" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#0891B2" stop-opacity="0.24"/>
+      </linearGradient>
+      <linearGradient id="glass_left_07_status_hub_transit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#0891B2" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="glass_right_07_status_hub_transit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0891B2" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#0B2933" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="stroke_07_status_hub_transit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A5F3FC"/>
+        <stop offset="45%" stop-color="#22D3EE"/>
+        <stop offset="100%" stop-color="#0891B2"/>
+      </linearGradient>
+      <linearGradient id="solid_07_status_hub_transit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A5F3FC"/>
+        <stop offset="100%" stop-color="#22D3EE"/>
+      </linearGradient>
+      <linearGradient id="badge_bg_07_status_hub_transit" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0B2933" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#141518" stop-opacity="0.98"/>
+      </linearGradient>
+    </defs>
+    
+
+<g >
+
+    <circle cx="64" cy="64" r="48" fill="url(#glow_07_status_hub_transit)"/>
+    <path d="M 28 88 C 28 54, 100 74, 100 38" fill="none" stroke="#22D3EE" stroke-width="3.2" stroke-dasharray="5 5" opacity="0.8"/>
+    <circle cx="28" cy="88" r="10" fill="#14161A" stroke="url(#stroke_07_status_hub_transit)" stroke-width="3.4"/>
+    <circle cx="28" cy="88" r="4" fill="#A5F3FC"/>
+    <polygon points="64,45 81,54.5 81,73.5 64,83 47,73.5 47,54.5"
+             fill="url(#glass_top_07_status_hub_transit)" stroke="url(#stroke_07_status_hub_transit)" stroke-width="3.4" stroke-linejoin="round"/>
+    <polyline points="58,64 64,58 70,64" fill="none" stroke="#A5F3FC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="64" y1="59" x2="64" y2="71" stroke="#A5F3FC" stroke-width="2.8" stroke-linecap="round"/>
+    <circle cx="100" cy="38" r="11" fill="url(#glass_top_07_status_hub_transit)" stroke="url(#stroke_07_status_hub_transit)" stroke-width="3.4"/>
+    <circle cx="100" cy="38" r="4.5" fill="#A5F3FC"/>
+    
+</g>
+</svg>

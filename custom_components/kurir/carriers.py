@@ -437,6 +437,9 @@ def scrub_location(text: str) -> str:
     """Drop places that carry personal data (a driver's phone number); translate Chinese places."""
     if not text or _PERSONAL.search(text):
         return ""
+    if _THAI_CHARS.search(text):
+        # Thai place names (e.g. from imported timelines or older stored data) are shown in English.
+        return THAI_PROVINCES.get(text.strip()) or _thai_place(text) or ""
     if _CJK_CHARS.search(text):
         body = text.strip()
         prefix = ""
@@ -1035,3 +1038,8 @@ def merge_tracks(old: TrackResult | None, new: TrackResult) -> TrackResult:
     if status == STATUS_DELIVERED:
         result.delivered_at = old.delivered_at or new.delivered_at or result.time
     return result
+
+
+def default_shop(carrier: str) -> str:
+    """Shop a parcel most likely comes from when nobody said: Cainiao is AliExpress, SPX is Shopee."""
+    return {CARRIER_CAINIAO: "aliexpress", CARRIER_SPX: "shopee"}.get(carrier or "", "")

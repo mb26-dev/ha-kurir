@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+
+    <defs>
+      <radialGradient id="glow_12_shop_lazada" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.38"/>
+        <stop offset="65%" stop-color="#22D3EE" stop-opacity="0.12"/>
+        <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="glass_top_12_shop_lazada" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A5F3FC" stop-opacity="0.54"/>
+        <stop offset="50%" stop-color="#22D3EE" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#0891B2" stop-opacity="0.24"/>
+      </linearGradient>
+      <linearGradient id="glass_left_12_shop_lazada" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.38"/>
+        <stop offset="100%" stop-color="#0891B2" stop-opacity="0.22"/>
+      </linearGradient>
+      <linearGradient id="glass_right_12_shop_lazada" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0891B2" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#0B2933" stop-opacity="0.62"/>
+      </linearGradient>
+      <linearGradient id="stroke_12_shop_lazada" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A5F3FC"/>
+        <stop offset="45%" stop-color="#22D3EE"/>
+        <stop offset="100%" stop-color="#0891B2"/>
+      </linearGradient>
+      <linearGradient id="solid_12_shop_lazada" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#A5F3FC"/>
+        <stop offset="100%" stop-color="#22D3EE"/>
+      </linearGradient>
+      <linearGradient id="badge_bg_12_shop_lazada" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0B2933" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#141518" stop-opacity="0.98"/>
+      </linearGradient>
+    </defs>
+    
+
+<g >
+
+    <circle cx="64" cy="64" r="48" fill="url(#glow_12_shop_lazada)"/>
+    <path d="M 48 44 L 48 36 C 48 27.2 55.2 20 64 20 C 72.8 20 80 27.2 80 36 L 80 44"
+          fill="none" stroke="url(#stroke_12_shop_lazada)" stroke-width="3.8" stroke-linecap="round"/>
+    <path d="M 32 44 L 96 44 L 101 96 C 101.6 101.5 97.3 106 91.8 106 L 36.2 106 C 30.7 106 26.4 101.5 27 96 Z"
+          fill="url(#glass_top_12_shop_lazada)" stroke="url(#stroke_12_shop_lazada)" stroke-width="3.6" stroke-linejoin="round"/>
+    <line x1="33" y1="53" x2="95" y2="53" stroke="#A5F3FC" stroke-opacity="0.38" stroke-width="2.2"/>
+    <line x1="38" y1="47.5" x2="90" y2="47.5" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="48" cy="48" r="2.6" fill="#A5F3FC"/>
+    <circle cx="80" cy="48" r="2.6" fill="#A5F3FC"/>
+    
+    <path d="M 64 92 C 64 92 47 81 47 70.5 C 47 65.2 51.2 61 56.5 61 C 59.8 61 62.6 62.7 64 65.2 C 65.4 62.7 68.2 61 71.5 61 C 76.8 61 81 65.2 81 70.5 C 81 81 64 92 64 92 Z"
+          fill="url(#solid_12_shop_lazada)" fill-opacity="0.48" stroke="#A5F3FC" stroke-width="3.0" stroke-linejoin="round"/>
+    
+    
+</g>
+</svg>

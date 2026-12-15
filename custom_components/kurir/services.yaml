@@ -23,6 +23,15 @@ add_parcel:
             - "dhl"
             - "ninjavan"
             - "best"
+    shop:
+      selector:
+        select:
+          options:
+            - "lazada"
+            - "shopee"
+            - "aliexpress"
+            - "amazon"
+            - "other"
 add_from_text:
   fields:
     text:
@@ -34,6 +43,15 @@ add_from_text:
     name:
       selector:
         text:
+    shop:
+      selector:
+        select:
+          options:
+            - "lazada"
+            - "shopee"
+            - "aliexpress"
+            - "amazon"
+            - "other"
 remove_parcel:
   fields:
     tracking_number:
@@ -74,6 +92,15 @@ import_events:
       example: "Kurir Companion"
       selector:
         text:
+    shop:
+      selector:
+        select:
+          options:
+            - "lazada"
+            - "shopee"
+            - "aliexpress"
+            - "amazon"
+            - "other"
 refresh:
 set_etrackings_usage:
   fields:
