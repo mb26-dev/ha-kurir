@@ -13,7 +13,7 @@ from typing import Any
 from .carriers import find_tracking_numbers, normalize_tracking_number
 from .const import ORDER_FINAL
 from .mailparse import _GENERIC_STATES, _TH_STATES
-from .orders import OrderBook, OrderUpdate
+from .orders import OrderBook, OrderItem, OrderUpdate
 
 _MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 _TIME_LINE = re.compile(r"^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?(?:\s+(\d{4}))?,?\s+(\d{1,2}):(\d{2})$")
@@ -101,6 +101,20 @@ def _order_number(entry: dict[str, Any]) -> str:
     return ""
 
 
+# Card lines that are no product name: prices, quantities, status labels, shop badges.
+_NOT_PRODUCT = re.compile(
+    r"(?i)฿|\bx\s?\d+\b|\btotal\b|^variation|^(to (pay|ship|receive|review)|completed|cancelled|mall|preferred|"
+    r"official store|buy again|contact seller|view details|order received|rate)$"
+)
+
+
+def card_item(list_entry: str) -> str:
+    """The product name on an order card of the app: the longest line that is no price, quantity or label."""
+    lines = [p.strip() for p in str(list_entry or "").split("|")]
+    names = [p for p in lines if len(p) >= 12 and not _NOT_PRODUCT.search(p)]
+    return max(names, key=len) if names else ""
+
+
 def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpdate], list[dict[str, Any]]]:
     """Order updates (only for entries with an order number) and parcel timelines of one app sync."""
     if not data or data.get("ok") is False:
@@ -117,8 +131,20 @@ def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpda
         when = parsed["events"][0]["time"] if parsed["events"] else now
         number = _order_number(entry)
         if number:
+            # A card from the "To Ship" list is a paid order the seller has not handed over yet.
+            if not state and str(entry.get("list_tab") or "").lower() == "to ship":
+                state = "ordered"
+            name = card_item(str(entry.get("list_entry") or ""))
             updates.append(
-                OrderUpdate(shop=shop, order_numbers=[number], state=state, source="companion", time=when, tracking_numbers=tns)
+                OrderUpdate(
+                    shop=shop,
+                    order_numbers=[number],
+                    state=state,
+                    source="companion",
+                    time=when,
+                    tracking_numbers=tns,
+                    items=[OrderItem(name=name)] if name else [],
+                )
             )
         status = ORDER_TO_PARCEL.get(state, "")
         for tn in tns[:1]:

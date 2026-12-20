@@ -125,3 +125,25 @@ class SyncCommandTest(unittest.TestCase):
     def test_discovery_hours_spread_over_the_day(self):
         self.assertTrue(all(h in comp.SYNC_HOURS_ALL for h in comp.DISCOVER_HOURS))
         self.assertGreaterEqual(len(comp.DISCOVER_HOURS), 4)
+
+
+class ToShipTest(unittest.TestCase):
+    """A new Shopee order sits in 'To Ship': it must get its product name and count as ordered."""
+
+    ENTRY = {
+        "list_tab": "To Ship",
+        "list_entry": "ESP32 Store | Mall | เคส ESP32-C6 จอ 1.47 นิ้ว Waveshare งานพิมพ์ 3D | Variation: Black | x1 | ฿189 | ฿159 | To ship | Order Total: ฿179",
+        "detail_text": "To ship\nSeller is preparing your parcel\nOrder ID 261220ABCD1234",
+        "tracking_numbers": [],
+    }
+
+    def test_new_order_gets_name_and_state(self):
+        updates, parcels = comp.companion_to_updates({"shop": "shopee", "orders": [dict(self.ENTRY)]}, NOW)
+        u = updates[0]
+        self.assertEqual(u.order_numbers, ["261220ABCD1234"])
+        self.assertEqual(u.state, "ordered")
+        self.assertEqual([i.name for i in u.items], ["เคส ESP32-C6 จอ 1.47 นิ้ว Waveshare งานพิมพ์ 3D"])
+        self.assertEqual(parcels, [])
+
+    def test_card_item_skips_prices_quantities_and_labels(self):
+        self.assertEqual(comp.card_item("Shop | Mall | x2 | ฿99 | To receive | Order Total: ฿99"), "")
