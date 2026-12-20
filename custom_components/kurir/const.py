@@ -139,3 +139,38 @@ MAX_EVENTS_STORED: Final = 20
 
 CARD_URL: Final = "/kurir/kurir-card.js"
 ICONS_URL: Final = "/kurir/icons"
+
+# Orders (Kurir 1.0): one state per order, forward only
+ORDER_ORDERED: Final = "ordered"
+ORDER_PACKED: Final = "packed"
+ORDER_SHIPPED: Final = "shipped"
+ORDER_IN_TRANSIT: Final = "in_transit"
+ORDER_OUT_FOR_DELIVERY: Final = "out_for_delivery"
+ORDER_FAILED_ATTEMPT: Final = "failed_attempt"
+ORDER_DELIVERED: Final = "delivered"
+ORDER_CANCELLED: Final = "cancelled"
+ORDER_RETURNED: Final = "returned"
+ORDER_STATES: Final = (
+    ORDER_ORDERED,
+    ORDER_PACKED,
+    ORDER_SHIPPED,
+    ORDER_IN_TRANSIT,
+    ORDER_OUT_FOR_DELIVERY,
+    ORDER_FAILED_ATTEMPT,
+    ORDER_DELIVERED,
+    ORDER_CANCELLED,
+    ORDER_RETURNED,
+)
+ORDER_RANK: Final = {
+    ORDER_ORDERED: 1,
+    ORDER_PACKED: 2,
+    ORDER_SHIPPED: 3,
+    ORDER_IN_TRANSIT: 4,
+    ORDER_OUT_FOR_DELIVERY: 5,
+    ORDER_FAILED_ATTEMPT: 5,
+    ORDER_DELIVERED: 6,
+}
+ORDER_FINAL: Final = frozenset({ORDER_DELIVERED, ORDER_CANCELLED, ORDER_RETURNED})
+SHOPS: Final = ("lazada", "shopee", "aliexpress")
+STUCK_DAYS: Final = {"lazada": 4, "shopee": 4, "aliexpress": 10}
+EVENT_ORDER_UPDATE: Final = "kurir_order_update"
