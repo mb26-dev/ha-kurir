@@ -10,7 +10,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .companion import ORDER_TO_PARCEL, companion_to_updates, open_items, push_to_update
+from .companion import DISCOVER_HOURS, ORDER_TO_PARCEL, SYNC_HOURS_ALL, companion_to_updates, open_items, push_to_update, sync_command
 from .notify_orders import EVENT_SOURCE_FAILED
 
 if TYPE_CHECKING:
@@ -23,7 +23,6 @@ EVENT_SYNC = "kurir_companion_sync"
 EVENT_PUSH = "kurir_companion_notification"
 APP_SHOPS = ("lazada", "shopee")
 SYNC_MINUTE = 5
-SYNC_HOURS = range(7, 22)
 PUSH_SYNC_GAP = timedelta(minutes=10)
 FAILS_FOR_ALERT = 3
 
@@ -49,25 +48,29 @@ class CompanionLink:
         ]
 
     @callback
-    def request_sync(self, shop: str) -> bool:
-        """Ask the app to sync one shop, only when Kurir waits for orders of that shop."""
-        items = open_items(self.coordinator.orders, shop)
-        if not items or not self.app_present():
+    def request_sync(self, shop: str, discover: bool = False) -> bool:
+        """Ask the app to sync one shop.
+
+        Plain syncs only open the cards of orders Kurir still waits for. Discovery syncs read every
+        card, so that new orders are found (Shopee sends no mail for most of them).
+        """
+        if not self.app_present():
             return False
         now = dt_util.utcnow()
+        cmd = sync_command(shop, open_items(self.coordinator.orders, shop), discover, f"{now:%Y%m%d%H%M%S}")
+        if cmd is None:
+            return False
         self.last_request[shop] = now
-        self.hass.bus.async_fire(
-            EVENT_COMMAND,
-            {"command": f"sync_{shop}", "request_id": f"kurir-{shop}-{now:%Y%m%d%H%M%S}", "open_items": items},
-        )
+        self.hass.bus.async_fire(EVENT_COMMAND, cmd)
         return True
 
     async def _async_hourly(self, _now: Any) -> None:
         # No syncs at night: the app wakes the tablet for each one.
-        if dt_util.now().hour not in SYNC_HOURS:
+        hour = dt_util.now().hour
+        if hour not in SYNC_HOURS_ALL:
             return
         for shop in APP_SHOPS:
-            self.request_sync(shop)
+            self.request_sync(shop, discover=hour in DISCOVER_HOURS)
 
     async def _async_on_sync(self, event: Event) -> None:
         data = dict(event.data)
@@ -123,4 +126,5 @@ class CompanionLink:
             )
         last = self.last_request.get(shop)
         if last is None or dt_util.utcnow() - last > PUSH_SYNC_GAP:
-            self.request_sync(shop)
+            # A push about an order Kurir does not know yet means a new order: read the whole list.
+            self.request_sync(shop, discover=not (update and update.order_numbers))

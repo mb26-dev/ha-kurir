@@ -105,3 +105,23 @@ class OpenItemsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SyncCommandTest(unittest.TestCase):
+    """New orders are found only when the app reads the whole list, not just the known open ones."""
+
+    def test_no_open_orders_and_no_discovery_sends_nothing(self):
+        self.assertIsNone(comp.sync_command("shopee", [], False, "20261220214200"))
+
+    def test_open_orders_only_their_cards(self):
+        cmd = comp.sync_command("lazada", ["Cable #ON:1"], False, "20261220214200")
+        self.assertEqual(cmd, {"command": "sync_lazada", "request_id": "kurir-lazada-20261220214200", "open_items": ["Cable #ON:1"]})
+
+    def test_discovery_reads_every_card_even_with_open_orders(self):
+        for items in ([], ["Cable #ON:1"]):
+            cmd = comp.sync_command("shopee", items, True, "20261220214200")
+            self.assertEqual(cmd, {"command": "sync_shopee", "request_id": "kurir-shopee-20261220214200", "details": True})
+
+    def test_discovery_hours_spread_over_the_day(self):
+        self.assertTrue(all(h in comp.SYNC_HOURS_ALL for h in comp.DISCOVER_HOURS))
+        self.assertGreaterEqual(len(comp.DISCOVER_HOURS), 4)

@@ -8,7 +8,7 @@ Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) �
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b7"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b8"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -382,7 +382,7 @@ Shopee and Lazada often show the courier and the tracking number **only inside t
   </tr>
 </table>
 
-With Kurir 1.0 nothing has to be built around the app. Kurir asks it for a sync every hour between 07:00 and 22:00 while it waits for orders of that shop, and once after a shop push. It sends its open orders along, reads the delivery pages the app returns and imports the scans of every parcel it already tracks. Three failed syncs in a row are reported like a failing mailbox.
+With Kurir 1.0 nothing has to be built around the app. Kurir asks it for a sync every hour between 07:00 and 22:00 while it waits for orders of that shop, and once after a shop push. Five times a day (08:00, 11:00, 14:00, 17:00, 20:00) and after a push about an unknown order the app reads the whole order list, so new orders show up even when the shop sends no mail – Shopee sends none for most orders. Otherwise it sends its open orders along, reads the delivery pages the app returns and imports the scans of every parcel it already tracks. Three failed syncs in a row are reported like a failing mailbox.
 
 Download, setup and all events: [github.com/mb26-dev/kurir-companion](https://github.com/mb26-dev/kurir-companion).
 

@@ -160,3 +160,26 @@ def open_items(book: OrderBook, shop: str) -> list[str]:
             entry += f" #TN:{order.parcels[0]}"
         out.append(entry)
     return out
+
+
+# Hours (local time) in which the app may be asked to sync; no syncs at night, the app wakes the tablet.
+SYNC_HOURS_ALL = range(7, 22)
+# Hours in which the app reads every card of the order list, so that new orders show up even when
+# no shop mail arrives (Shopee sends none for most orders).
+DISCOVER_HOURS = (8, 11, 14, 17, 20)
+
+
+def sync_command(shop: str, items: list[str], discover: bool, stamp: str) -> dict[str, Any] | None:
+    """The command for the app, or None when there is nothing to ask for.
+
+    Without discovery the app only opens the cards of the open orders (cheap). With discovery it reads
+    every card up to its limit, which is how orders placed since the last sync are found.
+    """
+    if not items and not discover:
+        return None
+    cmd: dict[str, Any] = {"command": f"sync_{shop}", "request_id": f"kurir-{shop}-{stamp}"}
+    if discover:
+        cmd["details"] = True
+    else:
+        cmd["open_items"] = items
+    return cmd
