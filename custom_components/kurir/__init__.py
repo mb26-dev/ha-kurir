@@ -19,6 +19,7 @@ from homeassistant.core import (
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 from .carriers import find_tracking_numbers
 from .const import (
@@ -46,6 +47,7 @@ from .const import (
 )
 from .companion_link import CompanionLink
 from .coordinator import KurirCoordinator
+from .orders import updates_from_import
 from .mail_poller import MailPoller, mailbox_configs
 from .notify_orders import async_setup as async_setup_notifications
 
@@ -91,6 +93,7 @@ IMPORT_SCHEMA = vol.Schema(
         vol.Optional(ATTR_SHOP, default=""): vol.Any("", vol.In(SHOPS)),
     }
 )
+IMPORT_ORDERS_SCHEMA = vol.Schema({vol.Required("orders"): vol.All(cv.ensure_list, [dict])})
 USAGE_SCHEMA = vol.Schema({vol.Required(ATTR_USED): vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))})
 
 
@@ -171,6 +174,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, SERVICE_IMPORT_EVENTS, import_events, schema=IMPORT_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, refresh)
+
+    async def import_orders(call: ServiceCall) -> ServiceResponse:
+        """One-off import of orders from another tracker (by order number only)."""
+        coordinator = _coordinator(hass)
+        now = dt_util.now().replace(microsecond=0).isoformat()
+        updates = updates_from_import(dict(call.data), now)
+        for update in updates:
+            await coordinator.async_apply_order_update(update)
+        return {"imported": len(updates)}
+
+    hass.services.async_register(
+        DOMAIN, "import_orders", import_orders, schema=IMPORT_ORDERS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
     hass.services.async_register(DOMAIN, SERVICE_SET_ETRACKINGS_USAGE, set_etrackings_usage, schema=USAGE_SCHEMA)
     return True
 

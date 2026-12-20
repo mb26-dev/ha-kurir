@@ -80,7 +80,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 
 from .carriers import normalize_tracking_number
-from .const import ORDER_STATES, STUCK_DAYS
+from .const import ORDER_SHOPS, ORDER_STATES, STUCK_DAYS
 
 # Sources that speak for the shop (may cancel / return an order)
 SHOP_SOURCES = frozenset({"mail", "companion", "push", "import"})
@@ -360,3 +360,27 @@ def order_rows(book: OrderBook, tracks: dict, now: str, keep_days: int, stuck_da
 
     rows.sort(key=lambda r: (r["state"] in ORDER_FINAL, _URGENCY.get(r["state"], 9), newest(r)))
     return rows
+
+
+def updates_from_import(data: dict, now: str) -> list[OrderUpdate]:
+    """Orders from another tracker (kurir.import_orders). Entries without a shop of Kurir or an order number are skipped."""
+    out: list[OrderUpdate] = []
+    for raw in (data or {}).get("orders") or []:
+        shop = str(raw.get("shop") or "").lower()
+        number = str(raw.get("order_number") or "").strip()
+        if shop not in ORDER_SHOPS or not number:
+            continue
+        state = str(raw.get("state") or "")
+        out.append(
+            OrderUpdate(
+                shop=shop,
+                order_numbers=[number],
+                state=state if state in ORDER_STATES else "",
+                source="import",
+                time=now,
+                items=[OrderItem(name=str(n), name_original=str(n)) for n in raw.get("items") or [] if str(n).strip()],
+                tracking_numbers=[normalize_tracking_number(t) for t in raw.get("tracking_numbers") or [] if t],
+                placed_at=str(raw.get("placed_at") or ""),
+            )
+        )
+    return out

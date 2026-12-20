@@ -2,21 +2,28 @@
   <img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/banner.jpg" alt="Kurir – Parcel Tracker" width="100%">
 </p>
 
-<p align="center"><b>Last-mile parcel tracking for Southeast Asia in Home Assistant</b><br>
-Flash Express · Shopee Express (SPX) · AliExpress (Cainiao) · more couriers through eTrackings</p>
+<p align="center"><b>Order and parcel tracking for Southeast Asia in Home Assistant</b><br>
+Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) · Cainiao · more couriers through eTrackings</p>
 
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v0.4.0"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
 
-Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Express, Shopee Express, Cainiao or another courier, and the only way to see where it is has been to open the shop app. **Kurir** brings the live courier scans into Home Assistant: every hub, every departure, *out for delivery* and – most important – **a failed delivery attempt**, so you know before the parcel goes back.
+Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Express, Shopee Express, Cainiao or another courier, and the only way to see where it is has been to open the shop app. **Kurir** follows every order from the order mail to your door: it reads the shop mails in your mailbox, links the parcels to their orders, tracks them with the courier and tells you about *out for delivery*, **a failed delivery attempt**, a cancelled order or an order that got stuck. Install it, add your mailbox, done – no automations to build.
 
 ## Features
 
+- **Orders end to end** – Kurir reads the order, shipping, delivery, cancellation and return mails of **Lazada, Shopee and AliExpress** straight from your mailbox (IMAP, any provider, Gmail with an app password) and keeps one entry per order: *ordered → packed → shipped → in transit → out for delivery → delivered*, or *cancelled* / *returned*. See [Orders](#orders).
+- **Numbers, not guesses** – orders are matched only by their order number and parcels only by their tracking number. A state never moves backwards, and only the shop can cancel or return an order.
+- **Any number of mailboxes and folders** – one folder per shop, three mailboxes, Gmail labels: all fine. Every mail is read once and marked (`Kurir/Processed` label in Gmail, `$KurirDone` keyword elsewhere) only after the order is saved, so nothing gets lost when Home Assistant restarts.
+- **All of Southeast Asia** – shop mails from `lazada.co.th`, `lazada.com.my`, `lazada.sg`, `shopee.co.id`, `shopee.vn`, … are recognised by the shop domain; English and Thai texts are read in detail.
+- **Notifications** – pick your `notify` services and what you want to hear about: out for delivery, failed attempt, delivered, cancelled, stuck orders and a mailbox or the companion app that stopped working.
+- **Health you can see** – one diagnostic sensor per mailbox (`ok`, `error`, `auth_failed`), a repair issue after three failed checks and a re-authentication flow when the password changes.
+- **Optional AI item names** – with an AI task entity, Thai or Chinese item names become short English ones. The AI never decides a status or a number.
 - **Live status per parcel** – last scan with place and time, a 4-step progress bar (Ordered → Packed → Shipped → Delivered) and the full scan history.
 - **AliExpress parcels** – Cainiao package numbers (`AP…`, `LP…`) are tracked from the warehouse in China through export and import customs to the local courier, without an account.
 - **Readable places** – Thai province names and the Chinese place names of cross-border parcels (e.g. `浙江,嘉兴市`) are shown in English (`Zhejiang, Jiaxing`); unknown Chinese places show as `China`.
@@ -29,10 +36,10 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **Add parcels from any text** – `kurir.add_from_text` finds tracking numbers in an e-mail body or a push notification and starts tracking them.
 - **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, at most once per update interval (default: hourly).
 - **Optional eTrackings key** (free plan: 50 requests/month) adds J&T, Kerry, Thailand Post, DHL eCommerce, Ninja Van, Best Express and is used as a fallback when Flash Express blocks automated requests. Kurir keeps a budget per quota period so the free plan is never exceeded, and spreads it evenly over the days left (parcels that waited longest are asked first), so the quota is not gone after one day of Flash blocking.
-- **Lovelace card included** – `custom:kurir-card`, phone friendly, follows your theme.
+- **Lovelace card included** – `custom:kurir-card`, phone friendly, follows your theme; `view: orders` shows the orders, `view: parcels` the parcels.
 - **Speaks your language** – setup, options, states, the card and the courier events are translated into English, Thai, Vietnamese, Indonesian, Malay, Simplified Chinese and German, following your Home Assistant language.
 - Delivered parcels are removed automatically after a few days (configurable).
-- **Android companion app** – [Kurir Companion](https://github.com/mb26-dev/kurir-companion) reads your Shopee and Lazada apps and hands the tracking numbers, couriers and the live courier map to Home Assistant, so Kurir tracks parcels the order mails never mention. See [Companion app for Android](#companion-app-for-android).
+- **Android companion app** – [Kurir Companion](https://github.com/mb26-dev/kurir-companion) reads your Shopee and Lazada apps; Kurir asks it for a sync by itself and reads the delivery pages it returns, so even parcels the mails never mention get their scans. See [Companion app for Android](#companion-app-for-android).
 
 ## Screenshots
 
@@ -63,7 +70,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 
 ## Icons
 
-Kurir comes with its own icon set (16 SVG icons) for the statuses, sorting hubs, shops and the card header. The card uses them automatically; set `icons: false` in the card to go back to the Material Design icons of your theme.
+Kurir comes with its own icon set (17 SVG icons) for the statuses, sorting hubs, shops and the card header. The card uses them automatically; set `icons: false` in the card to go back to the Material Design icons of your theme.
 
 <p align="center"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/images/icons.png" alt="Kurir icon set" width="100%"></p>
 
@@ -125,6 +132,65 @@ Options (⚙️ on the integration):
 | Day of the month your eTrackings quota renews | 1 | eTrackings renews the quota on the day your account was created, not on the 1st – the date is shown on etrackings.com next to your usage. Set it here so Kurir's count restarts on the same day. |
 
 > **Using the same eTrackings key somewhere else?** Kurir only counts its own requests. Tell Kurir what is already used with `kurir.set_etrackings_usage` (see below) – the number is reset automatically when the quota renews – or give Kurir a key of its own.
+
+## Orders
+
+### Add a mailbox
+
+During setup (or later under **Settings → Devices & services → Kurir → Configure → Shop mailboxes**) add the mailbox that receives your shop mails:
+
+1. **IMAP server** and port – e.g. `imap.gmail.com`, `993`.
+2. **User and password.** For Gmail create an **app password** (Google account → Security → 2-Step Verification → App passwords) and use it instead of your normal password.
+3. **Folders** – pick every folder or Gmail label that holds shop mails, e.g. `INBOX`, `Shopping/Lazada`, `Shopping/Shopee`. Several folders and several mailboxes work side by side; a mail found in two folders is read once.
+4. **First run** – read the shop mails of the last 30 days, or only new ones.
+
+Kurir checks every mailbox once a minute (at most 25 new mails per folder and run). It only reads the mails and marks the ones it has handled: the Gmail label **`Kurir/Processed`** or, on other servers, the IMAP keyword **`$KurirDone`**. Remove the label to make Kurir read a mail again. Mail bodies are never stored.
+
+### Order states
+
+| State | Meaning |
+|---|---|
+| `ordered` | Order confirmed or paid |
+| `packed` | The seller packed it |
+| `shipped` | Handed to the courier |
+| `in_transit` | On the way (sorting hubs, customs, last-mile hub) |
+| `out_for_delivery` | With the driver today |
+| `failed_attempt` | The courier could not deliver it |
+| `delivered` | Delivered |
+| `cancelled` | Cancelled by you or the shop |
+| `returned` | Returned or refunded |
+
+An order with several parcels takes the state of its slowest parcel. An order without news for a while (Lazada and Shopee 4 days, AliExpress 10 days, configurable under **General**) is marked **stuck**.
+
+### Entities and events
+
+- `sensor.kurir_open_orders` – number of open orders; the attribute `orders` lists every open order and those closed in the last days with shop, order number, state, items, parcels and their latest scans.
+- `sensor.kurir_mail_<mailbox>` – health of one mailbox (diagnostic).
+- Event **`kurir_order_update`** on every state change: `shop`, `order_number`, `state`, `previous_state`, `items`, `tracking_numbers`, `source` (`mail`, `companion`, `push`, `courier`, `import`).
+- Events `kurir_order_stuck` and `kurir_source_failed` drive the built-in notifications; you can use them in your own automations too.
+
+### Notifications
+
+**Configure → Notifications**: pick one or more `notify.*` services (e.g. your phone) and the kinds of news. Messages follow your Home Assistant language.
+
+### Moving over from another tracker
+
+The hidden action `kurir.import_orders` takes your open orders once:
+
+```yaml
+action: kurir.import_orders
+data:
+  orders:
+    - shop: lazada
+      order_number: "1143394774896610"
+      state: in_transit
+      items: ["Slow fuse 5x20 mm"]
+      tracking_numbers: ["TH65019G0QHE2H0"]
+```
+
+### Help Kurir learn your country's mails
+
+Kurir knows the mails of Lazada, Shopee and AliExpress in Thailand in detail and recognises the others by their shop domain and common English phrases. If a mail of your country is not understood, open an issue and attach the mail **with your name, address, phone number and links removed** – the order number and the status sentence are what Kurir needs.
 
 ## Usage
 
@@ -253,6 +319,18 @@ mode: queued
 
 The card is loaded automatically by the integration – no resource to add.
 
+Orders:
+
+```yaml
+type: custom:kurir-card
+view: orders
+hide_when_empty: true   # hide the card while no order is open
+shops: [lazada, shopee, aliexpress]
+show_history: true
+```
+
+Parcels:
+
 ```yaml
 type: custom:kurir-card
 entity: sensor.kurir_parcels_on_the_way
@@ -281,21 +359,7 @@ Shopee and Lazada often show the courier and the tracking number **only inside t
   </tr>
 </table>
 
-Hand every tracking number the app finds to Kurir (the courier then keeps tracking it). To also use the timeline the app reads, extract its events (e.g. with an AI task) and pass them to [`kurir.import_events`](#import-a-scan-history-from-another-source) – Kurir merges them with the courier data:
-
-```yaml
-triggers:
-  - trigger: event
-    event_type: kurir_companion_sync
-actions:
-  - repeat:
-      for_each: "{{ trigger.event.data.orders | default([]) }}"
-      sequence:
-        - action: kurir.add_from_text
-          data:
-            text: "{{ repeat.item.tracking_text | default(repeat.item.detail_text, true) }}"
-            name: "{{ trigger.event.data.shop | capitalize }} order"
-```
+With Kurir 1.0 nothing has to be built around the app. Kurir asks it for a sync every hour between 07:00 and 22:00 while it waits for orders of that shop, and once after a shop push. It sends its open orders along, reads the delivery pages the app returns and imports the scans of every parcel it already tracks. Three failed syncs in a row are reported like a failing mailbox.
 
 Download, setup and all events: [github.com/mb26-dev/kurir-companion](https://github.com/mb26-dev/kurir-companion).
 
@@ -318,6 +382,8 @@ The card follows the language of your Home Assistant profile. Courier events are
 ## Privacy
 
 Kurir only sends the tracking numbers you add to the courier that carries them (or to eTrackings if you configured a key). From the answers it keeps the scan event, place and time. Names, phone numbers and addresses that couriers include in their answers are not stored.
+
+Shop mails are read in your own Home Assistant. Kurir keeps only what it needs for the order (shop, order number, state, item names, tracking numbers, times); mail bodies, addresses and prices are never stored. Your mail password stays in the Home Assistant config entry. With an AI task entity configured, only item names (or, when a mail has none, its text without links) are sent to that AI.
 
 ## Support
 
