@@ -2,7 +2,8 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b5";
+const KURIR_CARD_VERSION = "1.0.0b6";
+const KURIR_RETURN = "kurir-card-return";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -616,7 +617,7 @@ class KurirCard extends HTMLElement {
       </ha-card>`;
 
     const backEl = root.querySelector(".kback");
-    if (backEl) backEl.addEventListener("click", () => this._go(back));
+    if (backEl) backEl.addEventListener("click", () => this._back(back));
     root.querySelectorAll(".histtoggle").forEach((el) =>
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -638,6 +639,46 @@ class KurirCard extends HTMLElement {
     if (!path) return;
     history.pushState(null, "", path);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  // Open a shop view from a summary card and remember where to come back to.
+  _openShop(path) {
+    try {
+      sessionStorage.setItem(KURIR_RETURN, JSON.stringify({ path: location.pathname, t: Date.now() }));
+    } catch (e) {
+      /* storage blocked: navigation still works, only the scroll position is not restored */
+    }
+    this._go(path);
+  }
+
+  // Back from a shop view: return to the page that opened it (browser history keeps its place).
+  _back(path) {
+    let ret = null;
+    try {
+      ret = JSON.parse(sessionStorage.getItem(KURIR_RETURN) || "null");
+    } catch (e) {
+      ret = null;
+    }
+    if (ret && ret.path === path && history.length > 1) history.back();
+    else this._go(path);
+  }
+
+  // After coming back, put the summary card that opened the shop view in sight again.
+  _restoreScroll() {
+    let ret = null;
+    try {
+      ret = JSON.parse(sessionStorage.getItem(KURIR_RETURN) || "null");
+    } catch (e) {
+      return;
+    }
+    if (!ret || ret.path !== location.pathname) return;
+    if (Date.now() - ret.t > 30 * 60 * 1000) {
+      try { sessionStorage.removeItem(KURIR_RETURN); } catch (e) { /* ignore */ }
+      return;
+    }
+    try { sessionStorage.removeItem(KURIR_RETURN); } catch (e) { /* ignore */ }
+    const show = () => { if (this.isConnected) this.scrollIntoView({ block: "center" }); };
+    [150, 500, 1200].forEach((ms) => setTimeout(show, ms));
   }
 
   // Cockpit: pipeline of all open orders, only the orders that need attention, shop chips.
@@ -747,8 +788,9 @@ class KurirCard extends HTMLElement {
       </ha-card>`;
     root.querySelectorAll("[data-path]").forEach((el) => {
       const path = el.getAttribute("data-path");
-      if (path) el.addEventListener("click", () => this._go(path));
+      if (path) el.addEventListener("click", () => this._openShop(path));
     });
+    this._restoreScroll();
   }
 
   // One line per order: for dashboards where the card shares a column with other cards.
@@ -811,8 +853,9 @@ class KurirCard extends HTMLElement {
       </ha-card>`;
     root.querySelectorAll("[data-path]").forEach((el) => {
       const path = el.getAttribute("data-path");
-      if (path) el.addEventListener("click", () => this._go(path));
+      if (path) el.addEventListener("click", () => this._openShop(path));
     });
+    this._restoreScroll();
   }
 
   _render(st) {
