@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b6";
+const KURIR_CARD_VERSION = "1.0.0b7";
 const KURIR_RETURN = "kurir-card-return";
 
 // UI texts and courier event names per language. English is the source; the
@@ -469,8 +469,10 @@ class KurirCard extends HTMLElement {
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d)) return kurirEsc(iso);
-    const lang = (this._hass && this._hass.locale && this._hass.locale.language) || undefined;
-    return d.toLocaleString(lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const loc = (this._hass && this._hass.locale) || {};
+    // 24-hour clock unless the user chose 12 hours in the HA profile (an English UI alone does not switch to AM/PM).
+    const h12 = loc.time_format === "12";
+    return d.toLocaleString(loc.language || undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: h12 ? "h12" : "h23" });
   }
 
   _bar(step, L, steps) {
