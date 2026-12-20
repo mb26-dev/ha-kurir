@@ -136,3 +136,44 @@ class ImapTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HealthTest(unittest.TestCase):
+    def test_issue_after_three_failures_and_cleared_on_success(self):
+        h = imap.MailboxHealth()
+        self.assertFalse(h.failure("error", "timeout"))
+        self.assertFalse(h.failure("error", "timeout"))
+        self.assertTrue(h.failure("error", "timeout"))
+        self.assertFalse(h.failure("error", "timeout"))
+        self.assertEqual(h.state, "error")
+        self.assertEqual(h.fails, 4)
+        h.success("2026-12-20T10:00:00+07:00", processed=2, day="2026-12-20")
+        self.assertEqual((h.state, h.fails, h.today, h.last_error), ("ok", 0, 2, ""))
+        h.success("2026-12-20T10:01:00+07:00", processed=1, day="2026-12-20")
+        self.assertEqual(h.today, 3)
+        h.success("2026-12-21T00:01:00+07:00", processed=1, day="2026-12-21")
+        self.assertEqual(h.today, 1)
+
+    def test_auth_failure_state(self):
+        h = imap.MailboxHealth()
+        h.failure("auth_failed", "AUTHENTICATIONFAILED")
+        self.assertEqual(h.state, "auth_failed")
+        self.assertEqual(h.as_dict()["last_error"], "AUTHENTICATIONFAILED")
+
+
+class DefaultClientTest(unittest.TestCase):
+    def test_default_client_has_socket_timeout(self):
+        seen = {}
+
+        def fake_ssl(host, port, **kw):
+            seen.update(kw, host=host, port=port)
+            return object()
+
+        orig = imap.imaplib.IMAP4_SSL
+        imap.imaplib.IMAP4_SSL = fake_ssl
+        try:
+            imap.default_client_factory("imap.example.com", 993)
+        finally:
+            imap.imaplib.IMAP4_SSL = orig
+        self.assertEqual(seen["timeout"], imap.SOCKET_TIMEOUT)
+        self.assertLessEqual(imap.SOCKET_TIMEOUT, 60)

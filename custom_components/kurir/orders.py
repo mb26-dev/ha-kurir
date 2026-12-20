@@ -286,3 +286,17 @@ class OrderBook:
         derived = state_from_parcels(known)
         if derived:
             self._set_state(order, derived, False, "courier", when)
+
+
+STORE_DATA_VERSION = 2
+
+
+def migrate_store(data: dict | None) -> dict:
+    """Bring stored Kurir data to the current layout (0.x had parcels only)."""
+    data = dict(data or {})
+    data.setdefault("parcels", {})
+    data.setdefault("etrackings_usage", {"month": "", "count": 0})
+    if not isinstance(data.get("order_book"), dict):
+        data["order_book"] = {"orders": {}, "parcel_states": {}}
+    data["version"] = STORE_DATA_VERSION
+    return data

@@ -168,5 +168,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "mailbox_failing": {
+      "title": "Kurir 无法读取邮箱 {mailbox}",
+      "description": "{mailbox} 最近三次检查均失败：{error}。没有邮件被标记，因此不会丢失任何内容。请在 Kurir 选项中检查服务器、密码和文件夹。"
+    }
   }
 }

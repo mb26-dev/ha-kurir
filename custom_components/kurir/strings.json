@@ -168,5 +168,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "mailbox_failing": {
+      "title": "Kurir cannot read the mailbox {mailbox}",
+      "description": "The last three checks of {mailbox} failed: {error}. No mail was marked, so nothing is lost. Check the server, password and folders in the Kurir options."
+    }
   }
 }

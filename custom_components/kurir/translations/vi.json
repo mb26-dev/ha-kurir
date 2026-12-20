@@ -168,5 +168,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "mailbox_failing": {
+      "title": "Kurir không đọc được hộp thư {mailbox}",
+      "description": "Ba lần kiểm tra gần nhất của {mailbox} đều thất bại: {error}. Chưa có thư nào bị đánh dấu nên không mất gì. Hãy kiểm tra máy chủ, mật khẩu và thư mục trong tùy chọn Kurir."
+    }
   }
 }

@@ -171,6 +171,12 @@ ORDER_RANK: Final = {
     ORDER_DELIVERED: 6,
 }
 ORDER_FINAL: Final = frozenset({ORDER_DELIVERED, ORDER_CANCELLED, ORDER_RETURNED})
-SHOPS: Final = ("lazada", "shopee", "aliexpress")
+ORDER_SHOPS: Final = ("lazada", "shopee", "aliexpress")
 STUCK_DAYS: Final = {"lazada": 4, "shopee": 4, "aliexpress": 10}
 EVENT_ORDER_UPDATE: Final = "kurir_order_update"
+
+CONF_MAILBOXES: Final = "mailboxes"
+MAIL_POLL_SECONDS: Final = 60
+MAIL_RUN_TIMEOUT: Final = 180
+MAIL_MAX_PER_FOLDER: Final = 25
+MAIL_SEARCH_DAYS: Final = 30

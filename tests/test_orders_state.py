@@ -34,3 +34,11 @@ class OrderStateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConstTest(unittest.TestCase):
+    def test_parcel_shops_unchanged(self):
+        const = load("const")["const"]
+        self.assertIn("amazon", const.SHOPS)
+        self.assertIn("other", const.SHOPS)
+        self.assertEqual(const.ORDER_SHOPS, ("lazada", "shopee", "aliexpress"))

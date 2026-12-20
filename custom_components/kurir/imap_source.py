@@ -54,10 +54,18 @@ def gmail_label_query(label: str) -> str:
     return re.sub(r"[/ ]", "-", label.strip().lower())
 
 
+SOCKET_TIMEOUT = 60
+
+
+def default_client_factory(host: str, port: int) -> Any:
+    """IMAP over TLS with a socket timeout, so a silent server cannot hang a worker thread."""
+    return imaplib.IMAP4_SSL(host, port, timeout=SOCKET_TIMEOUT)
+
+
 class MailboxFetcher:
     """Reads pending shop mails from the folders of one mailbox."""
 
-    def __init__(self, config: MailboxConfig, client_factory: Callable[[str, int], Any] = imaplib.IMAP4_SSL) -> None:
+    def __init__(self, config: MailboxConfig, client_factory: Callable[[str, int], Any] = default_client_factory) -> None:
         self.config = config
         self._factory = client_factory
         self.is_gmail = False
@@ -195,3 +203,33 @@ class MailboxFetcher:
             typ, _ = client.uid("STORE", uid_set, "+FLAGS", f"({KEYWORD})")
         if typ != "OK":
             raise MailConnectionError("Marking failed")
+
+
+FAILS_FOR_ISSUE = 3
+
+
+@dataclass
+class MailboxHealth:
+    """State of one mailbox for its sensor and the repair issue."""
+
+    state: str = "unknown"
+    last_ok: str = ""
+    last_error: str = ""
+    fails: int = 0
+    today: int = 0
+    day: str = ""
+
+    def success(self, when: str, processed: int, day: str) -> None:
+        if day != self.day:
+            self.day, self.today = day, 0
+        self.state, self.last_ok, self.last_error, self.fails = "ok", when, "", 0
+        self.today += processed
+
+    def failure(self, kind: str, message: str) -> bool:
+        """Record a failed run. True exactly when the failure count reaches the issue threshold."""
+        self.state, self.last_error = kind, message[:200]
+        self.fails += 1
+        return self.fails == FAILS_FOR_ISSUE
+
+    def as_dict(self) -> dict:
+        return {"state": self.state, "last_ok": self.last_ok, "last_error": self.last_error, "fails": self.fails, "today": self.today}

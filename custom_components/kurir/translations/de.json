@@ -168,5 +168,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "mailbox_failing": {
+      "title": "Kurir kann das Postfach {mailbox} nicht lesen",
+      "description": "Die letzten drei Abrufe von {mailbox} sind fehlgeschlagen: {error}. Es wurde keine Mail markiert, es geht also nichts verloren. Prüfe Server, Passwort und Ordner in den Kurir-Optionen."
+    }
   }
 }

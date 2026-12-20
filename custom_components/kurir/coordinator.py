@@ -29,6 +29,7 @@ from .carriers import (
     normalize_tracking_number,
     spx_country,
 )
+from .orders import Order, OrderBook, OrderUpdate, migrate_store
 from .quota import quota_period_end, quota_period_start
 from .const import (
     CAINIAO_MAX_BATCH,
@@ -49,6 +50,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL_MIN,
     DOMAIN,
     ETRACKINGS_COURIERS,
+    EVENT_ORDER_UPDATE,
     EVENT_PARCEL_UPDATE,
     FLASH_HOSTS,
     FLASH_MAX_BATCH,
@@ -91,6 +93,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.flash_blocked = False
         self.last_errors: list[str] = []
         self._removal_listeners: list[Any] = []
+        self.orders = OrderBook()
+        self.mail_poller: Any = None
 
     # ------------------------------------------------------------------ config
 
@@ -125,8 +129,9 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     async def async_load(self) -> None:
         """Load parcels from storage."""
-        stored = await self._store.async_load() or {}
+        stored = migrate_store(await self._store.async_load())
         self.parcels = stored.get("parcels", {})
+        self.orders = OrderBook.from_dict(stored.get("order_book"))
         for parcel in self.parcels.values():
             track = parcel.get("track")
             if track:
@@ -134,7 +139,14 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.etrackings_usage = stored.get("etrackings_usage", {"month": "", "count": 0})
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"parcels": self.parcels, "etrackings_usage": self.etrackings_usage})
+        await self._store.async_save(
+            {
+                "version": 2,
+                "parcels": self.parcels,
+                "etrackings_usage": self.etrackings_usage,
+                "order_book": self.orders.as_dict(),
+            }
+        )
 
     async def async_remove_store(self) -> None:
         """Delete the storage file (entry removed)."""
@@ -453,6 +465,73 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         await self._async_save()
         return self.parcels
 
+    # ----------------------------------------------------------------- orders
+
+    async def async_apply_order_update(self, update: OrderUpdate) -> list[tuple[Order, str]]:
+        """Apply what a source (mail, companion app, shop push) says about orders.
+
+        Orders are only created or matched by their order number; tracking numbers from the same
+        source are linked to them and tracked as parcels. Saved before returning, so a caller may
+        mark its source item (e.g. a mail) as processed afterwards.
+        """
+        now = dt_util.now().isoformat()
+        changed = self.orders.apply(update, now)
+        name = update.items[0].name if update.items else ""
+        added = False
+        for tn in update.tracking_numbers:
+            norm = normalize_tracking_number(tn)
+            if not norm:
+                continue
+            carrier = detect_carrier(norm)
+            if norm not in self.parcels and carrier:
+                self.parcels[norm] = {
+                    "tracking_number": norm,
+                    "name": name or norm,
+                    "carrier": carrier,
+                    "shop": update.shop,
+                    "added": dt_util.utcnow().isoformat(),
+                    "track": None,
+                    "etrackings_last": "",
+                }
+                added = True
+            parcel = self.parcels.get(norm)
+            if parcel is None:
+                continue
+            if update.shop and not parcel.get("shop"):
+                parcel["shop"] = update.shop
+            status = (parcel.get("track") or {}).get("status")
+            if status:
+                changed += self.orders.apply_parcel_state(norm, status, now)
+        seen: set[str] = set()
+        for order, previous in changed:
+            if order.key not in seen:
+                seen.add(order.key)
+                self._fire_order_event(order, previous, update.source)
+        await self._async_save()
+        self.async_update_listeners()
+        if added:
+            await self.async_request_refresh()
+        return changed
+
+    def _on_parcel_status(self, tracking_number: str, status: str) -> None:
+        now = dt_util.now().isoformat()
+        for order, previous in self.orders.apply_parcel_state(tracking_number, status, now):
+            self._fire_order_event(order, previous, "courier")
+
+    def _fire_order_event(self, order: Order, previous: str, source: str) -> None:
+        self.hass.bus.async_fire(
+            EVENT_ORDER_UPDATE,
+            {
+                "shop": order.shop,
+                "order_number": order.order_number,
+                "state": order.state,
+                "previous_state": previous,
+                "items": [i.name for i in order.items if not i.cancelled],
+                "tracking_numbers": list(order.parcels),
+                "source": source,
+            },
+        )
+
     def _fire_event(self, parcel: dict[str, Any], previous_status: str | None, res: TrackResult) -> None:
         self.hass.bus.async_fire(
             EVENT_PARCEL_UPDATE,
@@ -468,6 +547,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 "time": res.time,
             },
         )
+        if previous_status != res.status:
+            self._on_parcel_status(res.tracking_number, res.status)
 
     # ----------------------------------------------------------------- summary
 
