@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b1";
+const KURIR_CARD_VERSION = "1.0.0b2";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -291,25 +291,25 @@ const KURIR_I18N = {
 const KURIR_ORDER_I18N = {
   en: { title: "Orders", steps: ["Processing", "Packed", "Shipped", "Delivered"], tiles: ["Processing", "On the way", "Out for delivery", "Delivered"],
         state: { ordered: "Ordered", packed: "Packed", shipped: "Shipped", in_transit: "In transit", out_for_delivery: "Out for delivery", failed_attempt: "Attempt failed", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" },
-        empty: "No open orders.", order: "Order", since: "since", parcels: "Parcels" },
+        empty: "No open orders.", order: "Order", since: "since", parcels: "Parcels", open: "open", more: "more", stuck: "stuck" },
   de: { title: "Bestellungen", steps: ["In Bearbeitung", "Verpackt", "Versendet", "Zugestellt"], tiles: ["In Bearbeitung", "Unterwegs", "In Zustellung", "Zugestellt"],
         state: { ordered: "Bestellt", packed: "Verpackt", shipped: "Versendet", in_transit: "Unterwegs", out_for_delivery: "In Zustellung", failed_attempt: "Zustellung fehlgeschl.", delivered: "Zugestellt", cancelled: "Storniert", returned: "Zurück" },
-        empty: "Keine offenen Bestellungen.", order: "Bestellung", since: "seit", parcels: "Pakete" },
+        empty: "Keine offenen Bestellungen.", order: "Bestellung", since: "seit", parcels: "Pakete", open: "offen", more: "weitere", stuck: "hängen" },
   th: { title: "คำสั่งซื้อ", steps: ["กำลังดำเนินการ", "แพ็กแล้ว", "จัดส่งแล้ว", "ได้รับแล้ว"], tiles: ["กำลังดำเนินการ", "ระหว่างทาง", "กำลังนำส่ง", "ได้รับแล้ว"],
         state: { ordered: "สั่งซื้อแล้ว", packed: "แพ็กแล้ว", shipped: "จัดส่งแล้ว", in_transit: "ระหว่างขนส่ง", out_for_delivery: "กำลังนำส่ง", failed_attempt: "นำส่งไม่สำเร็จ", delivered: "จัดส่งสำเร็จ", cancelled: "ยกเลิกแล้ว", returned: "ตีกลับ" },
-        empty: "ไม่มีคำสั่งซื้อที่ค้างอยู่", order: "คำสั่งซื้อ", since: "ตั้งแต่", parcels: "พัสดุ" },
+        empty: "ไม่มีคำสั่งซื้อที่ค้างอยู่", order: "คำสั่งซื้อ", since: "ตั้งแต่", parcels: "พัสดุ", open: "ค้างอยู่", more: "เพิ่มเติม", stuck: "ค้าง" },
   vi: { title: "Đơn hàng", steps: ["Đang xử lý", "Đóng gói", "Đã gửi", "Đã giao"], tiles: ["Đang xử lý", "Trên đường", "Đang giao", "Đã giao"],
         state: { ordered: "Đã đặt", packed: "Đã đóng gói", shipped: "Đã gửi", in_transit: "Đang vận chuyển", out_for_delivery: "Đang giao", failed_attempt: "Giao thất bại", delivered: "Đã giao", cancelled: "Đã hủy", returned: "Hoàn trả" },
-        empty: "Không có đơn hàng đang mở.", order: "Đơn", since: "từ", parcels: "Bưu kiện" },
+        empty: "Không có đơn hàng đang mở.", order: "Đơn", since: "từ", parcels: "Bưu kiện", open: "đang mở", more: "khác", stuck: "bị kẹt" },
   id: { title: "Pesanan", steps: ["Diproses", "Dikemas", "Dikirim", "Diterima"], tiles: ["Diproses", "Di jalan", "Sedang diantar", "Terkirim"],
         state: { ordered: "Dipesan", packed: "Dikemas", shipped: "Dikirim", in_transit: "Dalam perjalanan", out_for_delivery: "Sedang diantar", failed_attempt: "Gagal antar", delivered: "Terkirim", cancelled: "Dibatalkan", returned: "Dikembalikan" },
-        empty: "Tidak ada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Paket" },
+        empty: "Tidak ada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Paket", open: "terbuka", more: "lainnya", stuck: "tertahan" },
   ms: { title: "Pesanan", steps: ["Diproses", "Dibungkus", "Dihantar", "Diterima"], tiles: ["Diproses", "Dalam perjalanan", "Sedang dihantar", "Diterima"],
         state: { ordered: "Dipesan", packed: "Dibungkus", shipped: "Dihantar", in_transit: "Dalam transit", out_for_delivery: "Sedang dihantar", failed_attempt: "Gagal hantar", delivered: "Diterima", cancelled: "Dibatalkan", returned: "Dikembalikan" },
-        empty: "Tiada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Bungkusan" },
+        empty: "Tiada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Bungkusan", open: "terbuka", more: "lagi", stuck: "tersekat" },
   zh: { title: "订单", steps: ["处理中", "已打包", "已发货", "已签收"], tiles: ["处理中", "运输中", "派送中", "已签收"],
         state: { ordered: "已下单", packed: "已打包", shipped: "已发货", in_transit: "运输中", out_for_delivery: "派送中", failed_attempt: "派送失败", delivered: "已签收", cancelled: "已取消", returned: "已退回" },
-        empty: "没有未完成的订单。", order: "订单", since: "自", parcels: "包裹" },
+        empty: "没有未完成的订单。", order: "订单", since: "自", parcels: "包裹", open: "未完成", more: "更多", stuck: "停滞" },
 };
 
 // Order state -> look of the parcel view (same palette and icons) and step of the 4-step bar.
@@ -512,6 +512,7 @@ class KurirCard extends HTMLElement {
     }
     this.style.display = "";
     if (!cfg.show_delivered) orders = orders.filter((o) => !final(o));
+    const total = orders.length;
     orders = orders.slice(0, cfg.max_items);
 
     const count = (states) => (st.attributes.orders || []).filter((o) => shops.includes(o.shop) && states.includes(o.state)).length;
@@ -526,6 +527,11 @@ class KurirCard extends HTMLElement {
         return `<div class="tile" style="background:${c}1f;border-color:${c}66;${n === 0 ? "opacity:.45;" : ""}">${this._ico(look.f, look.i, c, "ti")}<span class="num" style="color:${c}">${n}</span><span class="lbl" style="color:${c}">${label}</span></div>`;
       })
       .join("");
+
+    if (cfg.compact) {
+      this._renderCompact(root, cfg, O, T, title, orders, total, st);
+      return;
+    }
 
     const items = orders
       .map((o) => {
@@ -610,6 +616,81 @@ class KurirCard extends HTMLElement {
         this._renderOrders(st);
       })
     );
+  }
+
+  // Only plain dashboard paths from the card config are used for navigation.
+  _path(p) {
+    return typeof p === "string" && /^\/[A-Za-z0-9_\-\/]+$/.test(p) ? p : "";
+  }
+
+  _go(path) {
+    if (!path) return;
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  // One line per order: for dashboards where the card shares a column with other cards.
+  _renderCompact(root, cfg, O, T, title, orders, total, st) {
+    const paths = cfg.shop_paths || {};
+    const all = (st.attributes.orders || []).filter((o) => (cfg.shops || []).includes(o.shop));
+    const open = all.filter((o) => !["delivered", "cancelled", "returned"].includes(o.state));
+    const ofd = open.filter((o) => o.state === "out_for_delivery" || o.state === "failed_attempt").length;
+    const stuck = open.filter((o) => o.stuck).length;
+    const sum = [`${open.length} ${O.open}`];
+    if (ofd) sum.push(`<b style="color:${KURIR_LOOK.out_for_delivery.c}">${ofd} ${kurirEsc(O.state.out_for_delivery)}</b>`);
+    if (stuck) sum.push(`<b style="color:${KURIR_LOOK.failed_attempt.c}">${stuck} ${kurirEsc(O.stuck)}</b>`);
+    const rows = orders
+      .map((o) => {
+        const [lookKey] = KURIR_ORDER_LOOK[o.state] || ["unknown", 1];
+        const L = KURIR_LOOK[lookKey] || KURIR_LOOK.unknown;
+        const shop = KURIR_SHOPS[o.shop];
+        const names = Array.isArray(o.items) ? o.items : [];
+        const name = names.length ? names[0] : `${O.order} ${o.order_number}`;
+        const parcels = Array.isArray(o.parcels) ? o.parcels : [];
+        const latest = parcels.filter((p) => p.event).sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
+        const color = o.stuck ? KURIR_LOOK.failed_attempt.c : L.c;
+        const file = o.stuck ? "10_status_delayed" : L.f;
+        const mdi = o.stuck ? KURIR_LOOK.failed_attempt.i : L.i;
+        const sub = latest ? `${kurirEsc(this._ev(latest.event))} · ${this._time(latest.time)}` : `${kurirEsc(O.since)} ${this._time(o.state_since)}`;
+        const path = this._path(paths[o.shop]);
+        const closed = ["cancelled", "returned"].includes(o.state);
+        return `<div class="crow${closed ? " closed" : ""}${path ? " link" : ""}" data-path="${kurirEsc(path)}">
+          <div class="cdot" style="background:${color}1a;border-color:${color}55">${this._ico(file, mdi, color, "cdi")}</div>
+          <div class="cbody"><div class="cname">${kurirEsc(name)}${names.length > 1 ? `<span class="cplus"> +${names.length - 1}</span>` : ""}</div>
+          <div class="csub">${shop && cfg.icons !== false ? `<img src="${KURIR_ICON_BASE}${shop.f}.svg?v=${KURIR_CARD_VERSION}" alt="">` : ""}${shop ? kurirEsc(shop.n) + " · " : ""}${sub}</div></div>
+          <div class="chip" style="color:${color};background:${color}22;border-color:${color}66">${kurirEsc(O.state[o.state] || o.state)}</div>
+        </div>`;
+      })
+      .join("");
+    const morePath = this._path(cfg.more_path);
+    const more = total > orders.length ? `<div class="cmore${morePath ? " link" : ""}" data-path="${kurirEsc(morePath)}">+${total - orders.length} ${kurirEsc(O.more)}</div>` : "";
+    root.innerHTML = `
+      <style>${KURIR_CSS}
+        .head.c { margin-bottom: 6px; }
+        .csum { margin-left:auto; font-size:11px; color: var(--secondary-text-color); text-align:right; }
+        .crow { display:grid; grid-template-columns: 28px minmax(0,1fr) auto; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--divider-color, rgba(127,127,127,.2)); }
+        .crow:last-child { border-bottom:none; }
+        .crow.link, .cmore.link { cursor:pointer; }
+        .crow.closed { opacity:.55; }
+        .cdot { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid transparent; box-sizing:border-box; }
+        .cdot img.cdi { width:24px; height:24px; }
+        .cdot ha-icon { --mdc-icon-size: 15px; }
+        .cbody { min-width:0; }
+        .cname { font-size:13px; font-weight:700; color: var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .cplus { font-weight:600; color: var(--secondary-text-color); }
+        .csub { font-size:11px; color: var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+        .csub img { width:12px; height:12px; vertical-align:-2px; margin-right:3px; }
+        .cmore { font-size:11px; font-weight:700; color: var(--secondary-text-color); text-align:center; padding-top:8px; }
+      </style>
+      <ha-card>
+        <div class="head c">${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div><div class="csum">${sum.join(" · ")}</div></div>
+        <div class="clist">${rows || `<div class="empty">${kurirEsc(O.empty)}</div>`}</div>
+        ${more}
+      </ha-card>`;
+    root.querySelectorAll("[data-path]").forEach((el) => {
+      const path = el.getAttribute("data-path");
+      if (path) el.addEventListener("click", () => this._go(path));
+    });
   }
 
   _render(st) {
