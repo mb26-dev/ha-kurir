@@ -70,3 +70,219 @@ def state_from_parcels(parcel_states: list[str]) -> str | None:
     if not ranked:
         return None
     return min(ranked, key=lambda s: ORDER_RANK[s])
+
+
+# --------------------------------------------------------------------------
+# Order book
+# --------------------------------------------------------------------------
+
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta
+
+from .carriers import normalize_tracking_number
+from .const import ORDER_STATES, STUCK_DAYS
+
+# Sources that speak for the shop (may cancel / return an order)
+SHOP_SOURCES = frozenset({"mail", "companion", "push", "import"})
+MAX_EVENTS = 30
+
+
+@dataclass
+class OrderItem:
+    """One product line of an order."""
+
+    name: str
+    name_original: str = ""
+    variant: str = ""
+    qty: int = 1
+    cancelled: bool = False
+
+
+@dataclass
+class Order:
+    """One shop order, identified by shop + order number."""
+
+    shop: str
+    order_number: str
+    placed_at: str = ""
+    state: str = ORDER_ORDERED
+    state_since: str = ""
+    state_source: str = ""
+    items: list[OrderItem] = field(default_factory=list)
+    parcels: list[str] = field(default_factory=list)
+    events: list[dict] = field(default_factory=list)
+    sources: list[str] = field(default_factory=list)
+    closed_at: str = ""
+    last_activity: str = ""
+
+    @property
+    def key(self) -> str:
+        return order_key(self.shop, self.order_number)
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Order:
+        data = dict(data)
+        data["items"] = [OrderItem(**i) for i in data.get("items", [])]
+        known = set(cls.__dataclass_fields__)
+        return cls(**{k: v for k, v in data.items() if k in known})
+
+
+@dataclass
+class OrderUpdate:
+    """What one source says about one or more orders."""
+
+    shop: str
+    order_numbers: list[str] = field(default_factory=list)
+    state: str = ""
+    source: str = ""
+    time: str = ""
+    items: list[OrderItem] = field(default_factory=list)
+    tracking_numbers: list[str] = field(default_factory=list)
+    placed_at: str = ""
+    cancelled_items: list[str] = field(default_factory=list)
+
+
+def order_key(shop: str, order_number: str) -> str:
+    return f"{shop}:{order_number}"
+
+
+def _parse(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+class OrderBook:
+    """All orders of one Kurir entry plus the last known status of their parcels."""
+
+    def __init__(self) -> None:
+        self.orders: dict[str, Order] = {}
+        self.parcel_states: dict[str, str] = {}
+
+    # ------------------------------------------------------------- updates
+
+    def apply(self, update: OrderUpdate, now: str) -> list[tuple[Order, str]]:
+        """Apply a source update. Returns (order, previous_state) for new orders and state changes."""
+        changed: list[tuple[Order, str]] = []
+        when = update.time or now
+        for number in dict.fromkeys(n.strip() for n in update.order_numbers if n and n.strip()):
+            key = order_key(update.shop, number)
+            order = self.orders.get(key)
+            created = order is None
+            if created:
+                order = Order(shop=update.shop, order_number=number, state_since=when, last_activity=when)
+                self.orders[key] = order
+            previous = "" if created else order.state
+            self._merge(order, update, when)
+            proposed = update.state
+            if order.items and all(i.cancelled for i in order.items):
+                proposed = ORDER_CANCELLED
+            if proposed:
+                self._set_state(order, proposed, update.source in SHOP_SOURCES, update.source, when)
+            self._derive_from_parcels(order, when)
+            if created or order.state != previous:
+                changed.append((order, previous))
+        return changed
+
+    def apply_parcel_state(self, tracking_number: str, parcel_state: str, now: str) -> list[tuple[Order, str]]:
+        """A parcel changed status (courier, eTrackings, app timeline)."""
+        tn = normalize_tracking_number(tracking_number)
+        self.parcel_states[tn] = parcel_state
+        changed: list[tuple[Order, str]] = []
+        for order in self.orders.values():
+            if tn not in order.parcels:
+                continue
+            previous = order.state
+            order.last_activity = now
+            self._derive_from_parcels(order, now)
+            if order.state != previous:
+                changed.append((order, previous))
+        return changed
+
+    # ------------------------------------------------------------- queries
+
+    def open_tracking_numbers(self) -> list[str]:
+        out: list[str] = []
+        for order in self.orders.values():
+            if order.state in ORDER_FINAL:
+                continue
+            for tn in order.parcels:
+                if tn not in out:
+                    out.append(tn)
+        return out
+
+    def stuck(self, order: Order, now: str, days: dict | None = None) -> bool:
+        """No news for longer than the shop's limit (never for closed orders)."""
+        if order.state in ORDER_FINAL:
+            return False
+        last, cur = _parse(order.last_activity or order.state_since), _parse(now)
+        if last is None or cur is None:
+            return False
+        limit = (days or STUCK_DAYS).get(order.shop, 7)
+        return cur - last > timedelta(days=limit)
+
+    # ------------------------------------------------------------- storage
+
+    def as_dict(self) -> dict:
+        return {
+            "orders": {k: o.as_dict() for k, o in self.orders.items()},
+            "parcel_states": dict(self.parcel_states),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict | None) -> OrderBook:
+        book = cls()
+        for key, raw in ((data or {}).get("orders") or {}).items():
+            book.orders[key] = Order.from_dict(raw)
+        book.parcel_states = dict((data or {}).get("parcel_states") or {})
+        return book
+
+    # ------------------------------------------------------------- internals
+
+    def _merge(self, order: Order, update: OrderUpdate, when: str) -> None:
+        if update.placed_at and not order.placed_at:
+            order.placed_at = update.placed_at
+        names = {i.name.casefold() for i in order.items}
+        for item in update.items:
+            if item.name and item.name.casefold() not in names:
+                order.items.append(OrderItem(**asdict(item)))
+                names.add(item.name.casefold())
+        for name in update.cancelled_items:
+            for item in order.items:
+                if item.name.casefold() == name.casefold():
+                    item.cancelled = True
+        for raw in update.tracking_numbers:
+            tn = normalize_tracking_number(raw)
+            if tn and tn not in order.parcels:
+                order.parcels.append(tn)
+        if update.source and update.source not in order.sources:
+            order.sources.append(update.source)
+        order.last_activity = max(order.last_activity, when) if order.last_activity else when
+
+    def _set_state(self, order: Order, proposed: str, shop_source: bool, source: str, when: str) -> None:
+        if proposed not in ORDER_STATES:
+            return
+        new = next_state(order.state, proposed, shop_source=shop_source)
+        if new == order.state:
+            return
+        order.state = new
+        order.state_since = when
+        order.state_source = source
+        order.events.append({"time": when, "state": new, "source": source})
+        del order.events[:-MAX_EVENTS]
+        if new in ORDER_FINAL and not order.closed_at:
+            order.closed_at = when
+
+    def _derive_from_parcels(self, order: Order, when: str) -> None:
+        if not order.parcels or order.state in ORDER_FINAL:
+            return
+        known = [self.parcel_states.get(tn, STATUS_PENDING) for tn in order.parcels]
+        if all(tn not in self.parcel_states for tn in order.parcels):
+            return
+        derived = state_from_parcels(known)
+        if derived:
+            self._set_state(order, derived, False, "courier", when)
