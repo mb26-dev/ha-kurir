@@ -46,6 +46,7 @@ from .const import (
 )
 from .coordinator import KurirCoordinator
 from .mail_poller import MailPoller, mailbox_configs
+from .notify_orders import async_setup as async_setup_notifications
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -183,6 +184,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KurirConfigEntry) -> boo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.mail_poller.async_start()
     entry.async_on_unload(coordinator.mail_poller.async_stop)
+    await async_setup_notifications(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 

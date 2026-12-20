@@ -172,6 +172,18 @@
           "returned": "Đã hoàn trả",
           "unknown": "Không rõ"
         }
+      },
+      "orders": {
+        "name": "Đơn hàng đang mở"
+      },
+      "mailbox": {
+        "name": "Hộp thư {mailbox}",
+        "state": {
+          "unknown": "Chưa kiểm tra",
+          "ok": "OK",
+          "error": "Lỗi",
+          "auth_failed": "Đăng nhập thất bại"
+        }
       }
     }
   },

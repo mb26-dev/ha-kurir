@@ -172,6 +172,18 @@
           "returned": "Returned",
           "unknown": "Unknown"
         }
+      },
+      "orders": {
+        "name": "Open orders"
+      },
+      "mailbox": {
+        "name": "Mailbox {mailbox}",
+        "state": {
+          "unknown": "Not checked yet",
+          "ok": "OK",
+          "error": "Error",
+          "auth_failed": "Login failed"
+        }
       }
     }
   },

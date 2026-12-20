@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -18,6 +19,7 @@ from .const import (
     COUNTRIES,
     DOMAIN,
     NAME,
+    ORDER_FINAL,
     STATUS_DELIVERED,
     STATUS_PENDING,
     STATUS_STEP,
@@ -44,7 +46,10 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     known: set[str] = set()
 
-    async_add_entities([KurirSummarySensor(coordinator)])
+    async_add_entities([KurirSummarySensor(coordinator), KurirOrdersSensor(coordinator)])
+    poller = coordinator.mail_poller
+    if poller is not None and poller.boxes:
+        async_add_entities([KurirMailboxSensor(coordinator, box.id, box.user) for box in poller.boxes])
 
     @callback
     def _add_new() -> None:
@@ -167,3 +172,59 @@ class KurirParcelSensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
             "added": parcel.get("added", ""),
             "events": (track.get("events") or [])[:10],
         }
+
+
+class KurirOrdersSensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
+    """Open shop orders; the attribute holds every order for the card."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "orders"
+    _attr_icon = "mdi:shopping-outline"
+    _attr_native_unit_of_measurement = "orders"
+
+    def __init__(self, coordinator: KurirCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_orders"
+        self._attr_device_info = _device(coordinator)
+
+    @property
+    def native_value(self) -> int:
+        return sum(1 for row in self.coordinator.order_rows() if row["state"] not in ORDER_FINAL)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        rows = self.coordinator.order_rows()
+        return {"orders": rows, "stuck": sum(1 for row in rows if row["stuck"])}
+
+
+class KurirMailboxSensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
+    """Health of one shop mailbox."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "mailbox"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["unknown", "ok", "error", "auth_failed"]
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:email-sync-outline"
+
+    def __init__(self, coordinator: KurirCoordinator, box_id: str, user: str) -> None:
+        super().__init__(coordinator)
+        self._box_id = box_id
+        self._attr_unique_id = f"{coordinator.config_entry.entry_id}_mail_{box_id}"
+        self._attr_translation_placeholders = {"mailbox": user}
+        self._attr_device_info = _device(coordinator)
+        self.entity_id = f"sensor.kurir_mail_{box_id}"
+
+    def _health(self) -> dict[str, Any]:
+        poller = self.coordinator.mail_poller
+        health = poller.health.get(self._box_id) if poller else None
+        return health.as_dict() if health else {"state": "unknown"}
+
+    @property
+    def native_value(self) -> str:
+        return self._health().get("state", "unknown")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        health = self._health()
+        return {k: health.get(k) for k in ("last_ok", "last_error", "today", "fails")}

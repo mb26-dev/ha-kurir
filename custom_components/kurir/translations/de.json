@@ -172,6 +172,18 @@
           "returned": "Zurückgesendet",
           "unknown": "Unbekannt"
         }
+      },
+      "orders": {
+        "name": "Offene Bestellungen"
+      },
+      "mailbox": {
+        "name": "Postfach {mailbox}",
+        "state": {
+          "unknown": "Noch nicht geprüft",
+          "ok": "OK",
+          "error": "Fehler",
+          "auth_failed": "Anmeldung fehlgeschlagen"
+        }
       }
     }
   },

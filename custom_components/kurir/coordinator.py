@@ -29,9 +29,12 @@ from .carriers import (
     normalize_tracking_number,
     spx_country,
 )
-from .orders import Order, OrderBook, OrderUpdate, migrate_store
+from .notify_orders import EVENT_ORDER_STUCK
+from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_rows
 from .quota import quota_period_end, quota_period_start
 from .const import (
+    CONF_STUCK_DAYS,
+    STUCK_DAYS,
     CAINIAO_MAX_BATCH,
     CARRIER_CAINIAO,
     CARRIER_FLASH,
@@ -95,6 +98,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self._removal_listeners: list[Any] = []
         self.orders = OrderBook()
         self.mail_poller: Any = None
+        self._stuck_sent: set[str] = set()
 
     # ------------------------------------------------------------------ config
 
@@ -120,6 +124,36 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
     @property
     def etrackings_reset_day(self) -> int:
         return int(self.config_entry.options.get(CONF_ETRACKINGS_RESET_DAY, DEFAULT_ETRACKINGS_RESET_DAY))
+
+    @property
+    def stuck_days(self) -> dict[str, int]:
+        return dict(STUCK_DAYS, **(self.config_entry.options.get(CONF_STUCK_DAYS) or {}))
+
+    def order_rows(self) -> list[dict[str, Any]]:
+        """Orders for the sensor and the card."""
+        tracks = {tn: p.get("track") or {} for tn, p in self.parcels.items()}
+        return order_rows(self.orders, tracks, dt_util.now().isoformat(), self.keep_delivered_days, self.stuck_days)
+
+    def _check_stuck(self) -> None:
+        """Tell once per quiet spell when an order has had no news for too long."""
+        now = dt_util.now().isoformat()
+        days = self.stuck_days
+        for order in self.orders.orders.values():
+            mark = f"{order.key}@{order.last_activity or order.state_since}"
+            if not self.orders.stuck(order, now, days) or mark in self._stuck_sent:
+                continue
+            self._stuck_sent.add(mark)
+            self.hass.bus.async_fire(
+                EVENT_ORDER_STUCK,
+                {
+                    "kind": "stuck",
+                    "shop": order.shop,
+                    "order_number": order.order_number,
+                    "state": order.state,
+                    "items": [i.name for i in order.items if not i.cancelled],
+                    "days": days.get(order.shop, 7),
+                },
+            )
 
     @property
     def keep_delivered_days(self) -> int:
@@ -460,6 +494,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 self._fire_event(parcel, old.get("status"), merged)
 
         self.last_errors = errors
+        self._check_stuck()
         if errors:
             _LOGGER.debug("Kurir update finished with errors: %s", errors)
         await self._async_save()

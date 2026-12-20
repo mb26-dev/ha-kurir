@@ -172,6 +172,18 @@
           "returned": "Dikembalikan",
           "unknown": "Tidak diketahui"
         }
+      },
+      "orders": {
+        "name": "Pesanan terbuka"
+      },
+      "mailbox": {
+        "name": "Kotak surat {mailbox}",
+        "state": {
+          "unknown": "Belum diperiksa",
+          "ok": "OK",
+          "error": "Galat",
+          "auth_failed": "Gagal masuk"
+        }
       }
     }
   },

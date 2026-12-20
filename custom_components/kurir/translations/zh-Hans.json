@@ -172,6 +172,18 @@
           "returned": "已退回",
           "unknown": "未知"
         }
+      },
+      "orders": {
+        "name": "未完成订单"
+      },
+      "mailbox": {
+        "name": "邮箱 {mailbox}",
+        "state": {
+          "unknown": "尚未检查",
+          "ok": "正常",
+          "error": "错误",
+          "auth_failed": "登录失败"
+        }
       }
     }
   },

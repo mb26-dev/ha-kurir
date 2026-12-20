@@ -172,6 +172,18 @@
           "returned": "Dikembalikan",
           "unknown": "Tidak diketahui"
         }
+      },
+      "orders": {
+        "name": "Pesanan terbuka"
+      },
+      "mailbox": {
+        "name": "Peti mel {mailbox}",
+        "state": {
+          "unknown": "Belum disemak",
+          "ok": "OK",
+          "error": "Ralat",
+          "auth_failed": "Log masuk gagal"
+        }
       }
     }
   },

@@ -22,6 +22,7 @@ from .const import (
 )
 from .imap_source import MailAuthError, MailboxConfig, MailboxFetcher, MailboxHealth
 from .mailparse import parse_mail
+from .notify_orders import EVENT_SOURCE_FAILED
 
 if TYPE_CHECKING:
     from .coordinator import KurirCoordinator
@@ -120,6 +121,9 @@ class MailPoller:
                 severity=ir.IssueSeverity.ERROR,
                 translation_key="mailbox_failing",
                 translation_placeholders={"mailbox": box.user, "error": message[:200]},
+            )
+            self.hass.bus.async_fire(
+                EVENT_SOURCE_FAILED, {"kind": "source_failed", "source": box.user, "error": message[:200]}
             )
 
     async def _async_process(self, box: MailboxConfig) -> int:

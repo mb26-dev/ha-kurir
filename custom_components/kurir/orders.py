@@ -300,3 +300,49 @@ def migrate_store(data: dict | None) -> dict:
         data["order_book"] = {"orders": {}, "parcel_states": {}}
     data["version"] = STORE_DATA_VERSION
     return data
+
+
+_URGENCY = {"failed_attempt": 0, "out_for_delivery": 1, "in_transit": 2, "shipped": 3, "packed": 4, "ordered": 5}
+
+
+def order_rows(book: OrderBook, tracks: dict, now: str, keep_days: int, stuck_days: dict | None) -> list[dict]:
+    """Orders for the sensor and the card: open ones and those closed within keep_days (0 = all)."""
+    cur = _parse(now)
+    rows: list[dict] = []
+    for order in book.orders.values():
+        if order.state in ORDER_FINAL and keep_days > 0:
+            closed = _parse(order.closed_at or order.state_since)
+            if closed is not None and cur is not None and cur - closed > timedelta(days=keep_days):
+                continue
+        parcels = []
+        for tn in order.parcels:
+            track = tracks.get(tn) or {}
+            parcels.append(
+                {
+                    "tracking_number": tn,
+                    "status": track.get("status") or book.parcel_states.get(tn, ""),
+                    "event": track.get("event", ""),
+                    "time": track.get("time", ""),
+                    "events": list(track.get("events") or [])[:8],
+                }
+            )
+        rows.append(
+            {
+                "shop": order.shop,
+                "order_number": order.order_number,
+                "state": order.state,
+                "state_since": order.state_since,
+                "stuck": book.stuck(order, now, stuck_days),
+                "items": [i.name for i in order.items if not i.cancelled],
+                "parcels": parcels,
+                "placed_at": order.placed_at,
+                "closed_at": order.closed_at,
+            }
+        )
+
+    def newest(row: dict) -> float:
+        when = _parse(row["state_since"])
+        return -when.timestamp() if when else 0.0
+
+    rows.sort(key=lambda r: (r["state"] in ORDER_FINAL, _URGENCY.get(r["state"], 9), newest(r)))
+    return rows
