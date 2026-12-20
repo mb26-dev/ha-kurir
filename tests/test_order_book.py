@@ -115,3 +115,19 @@ class OrderBookTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ItemRenameTest(unittest.TestCase):
+    def test_translated_name_replaces_original_instead_of_duplicate(self):
+        book = OrderBook()
+        book.apply(upd(state="ordered", items=[OrderItem(name="ถุงเท้า", name_original="ถุงเท้า")]), T0)
+        book.apply(upd(state="shipped", items=[OrderItem(name="Ankle socks", name_original="ถุงเท้า")]), T1)
+        order = book.orders["lazada:1134287220096610"]
+        self.assertEqual([(i.name, i.name_original) for i in order.items], [("Ankle socks", "ถุงเท้า")])
+
+    def test_same_item_again_is_not_duplicated(self):
+        book = OrderBook()
+        book.apply(upd(state="ordered", items=[OrderItem(name="Ankle socks", name_original="ถุงเท้า")]), T0)
+        book.apply(upd(state="shipped", items=[OrderItem(name="ถุงเท้า", name_original="ถุงเท้า")]), T1)
+        order = book.orders["lazada:1134287220096610"]
+        self.assertEqual([i.name for i in order.items], ["Ankle socks"])

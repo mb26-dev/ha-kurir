@@ -145,6 +145,16 @@ class OrderUpdate:
     cancelled_items: list[str] = field(default_factory=list)
 
 
+def _item_names(item: OrderItem) -> set[str]:
+    return {n.casefold() for n in (item.name, item.name_original) if n}
+
+
+def _same_item(items: list[OrderItem], new: OrderItem) -> OrderItem | None:
+    """The known item with the same name or original name."""
+    wanted = _item_names(new)
+    return next((item for item in items if _item_names(item) & wanted), None)
+
+
 def order_key(shop: str, order_number: str) -> str:
     return f"{shop}:{order_number}"
 
@@ -246,14 +256,18 @@ class OrderBook:
     def _merge(self, order: Order, update: OrderUpdate, when: str) -> None:
         if update.placed_at and not order.placed_at:
             order.placed_at = update.placed_at
-        names = {i.name.casefold() for i in order.items}
         for item in update.items:
-            if item.name and item.name.casefold() not in names:
+            if not item.name:
+                continue
+            known = _same_item(order.items, item)
+            if known is None:
                 order.items.append(OrderItem(**asdict(item)))
-                names.add(item.name.casefold())
+            elif item.name_original and item.name != item.name_original:
+                # A translated name for an item we know by its original name.
+                known.name, known.name_original = item.name, item.name_original
         for name in update.cancelled_items:
             for item in order.items:
-                if item.name.casefold() == name.casefold():
+                if name.casefold() in _item_names(item):
                     item.cancelled = True
         for raw in update.tracking_numbers:
             tn = normalize_tracking_number(raw)

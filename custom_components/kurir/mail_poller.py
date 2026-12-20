@@ -12,7 +12,9 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .ai_names import async_translate, needs_ai, readable_names
 from .const import (
+    CONF_AI_TASK,
     CONF_MAILBOXES,
     DOMAIN,
     MAIL_MAX_PER_FOLDER,
@@ -23,6 +25,7 @@ from .const import (
 from .imap_source import MailAuthError, MailboxConfig, MailboxFetcher, MailboxHealth
 from .mailparse import parse_mail
 from .notify_orders import EVENT_SOURCE_FAILED
+from .orders import OrderUpdate, order_key
 
 if TYPE_CHECKING:
     from .coordinator import KurirCoordinator
@@ -126,6 +129,20 @@ class MailPoller:
                 EVENT_SOURCE_FAILED, {"kind": "source_failed", "source": box.user, "error": message[:200]}
             )
 
+    @property
+    def _ai_entity(self) -> str:
+        return self.coordinator.config_entry.options.get(CONF_AI_TASK) or ""
+
+    def _wants_ai(self, update: OrderUpdate) -> bool:
+        """Only when an AI entity is set, the names need it and the book has no names yet."""
+        if not self._ai_entity or not needs_ai(update):
+            return False
+        book = self.coordinator.orders.orders
+        return not all(
+            (order := book.get(order_key(update.shop, number))) is not None and readable_names(order.items)
+            for number in update.order_numbers
+        )
+
     async def _async_process(self, box: MailboxConfig) -> int:
         """Fetch, apply, save, then mark. Returns the number of mails handled."""
         fetcher = MailboxFetcher(box)
@@ -138,6 +155,8 @@ class MailPoller:
         handles: list[str] = []
         for handle, _raw, msg in rows:
             update = parse_mail(msg)
+            if update is not None and self._wants_ai(update):
+                update = await async_translate(self.hass, self._ai_entity, update, msg.text)
             if update is not None:
                 # Saved inside; a crash before marking only means the mail is read again,
                 # which the forward-only order book shrugs off.
