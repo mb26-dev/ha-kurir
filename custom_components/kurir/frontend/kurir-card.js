@@ -656,7 +656,7 @@ class KurirCard extends HTMLElement {
       [n(["out_for_delivery", "failed_attempt"]), KURIR_LOOK.out_for_delivery.c, O.pipe[2]],
       [today.length, KURIR_LOOK.delivered.c, O.pipe[3]],
     ];
-    // Pipeline stepper (design by Gemini): track with one node per stage, big number, small label.
+    // Pipeline stepper: track with one node per stage, big number, small label.
     const kinds = ["ordered", "transit", "delivery", "done"];
     const labels = [O.pipe[0], O.pipe[1], O.pipe[2], O.today];
     const bar = pipe
