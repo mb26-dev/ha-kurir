@@ -23,6 +23,7 @@ EVENT_SYNC = "kurir_companion_sync"
 EVENT_PUSH = "kurir_companion_notification"
 APP_SHOPS = ("lazada", "shopee")
 SYNC_MINUTE = 5
+SYNC_HOURS = range(7, 22)
 PUSH_SYNC_GAP = timedelta(minutes=10)
 FAILS_FOR_ALERT = 3
 
@@ -62,6 +63,9 @@ class CompanionLink:
         return True
 
     async def _async_hourly(self, _now: Any) -> None:
+        # No syncs at night: the app wakes the tablet for each one.
+        if dt_util.now().hour not in SYNC_HOURS:
+            return
         for shop in APP_SHOPS:
             self.request_sync(shop)
 
