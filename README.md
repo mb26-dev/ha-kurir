@@ -8,7 +8,7 @@ Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) �
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b2"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b3"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -325,7 +325,8 @@ Orders:
 type: custom:kurir-card
 view: orders
 hide_when_empty: true   # hide the card while no order is open
-compact: true           # one line per order, for a column next to other cards
+cockpit: true           # summary for a home page: pipeline, only orders that need attention, shop chips
+# compact: true         # alternative: one line per order
 max_items: 6
 show_delivered: false
 shop_paths:             # tap an order to open a view with the details of its shop

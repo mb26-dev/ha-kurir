@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b2";
+const KURIR_CARD_VERSION = "1.0.0b3";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -291,25 +291,25 @@ const KURIR_I18N = {
 const KURIR_ORDER_I18N = {
   en: { title: "Orders", steps: ["Processing", "Packed", "Shipped", "Delivered"], tiles: ["Processing", "On the way", "Out for delivery", "Delivered"],
         state: { ordered: "Ordered", packed: "Packed", shipped: "Shipped", in_transit: "In transit", out_for_delivery: "Out for delivery", failed_attempt: "Attempt failed", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" },
-        empty: "No open orders.", order: "Order", since: "since", parcels: "Parcels", open: "open", more: "more", stuck: "stuck" },
+        empty: "No open orders.", order: "Order", since: "since", parcels: "Parcels", open: "open", more: "more", stuck: "stuck", attention: "Needs attention", calm: "Nothing urgent – everything is on its way", today: "Delivered today", pipe: ["Ordered", "On the way", "Delivery", "Delivered"] },
   de: { title: "Bestellungen", steps: ["In Bearbeitung", "Verpackt", "Versendet", "Zugestellt"], tiles: ["In Bearbeitung", "Unterwegs", "In Zustellung", "Zugestellt"],
         state: { ordered: "Bestellt", packed: "Verpackt", shipped: "Versendet", in_transit: "Unterwegs", out_for_delivery: "In Zustellung", failed_attempt: "Zustellung fehlgeschl.", delivered: "Zugestellt", cancelled: "Storniert", returned: "Zurück" },
-        empty: "Keine offenen Bestellungen.", order: "Bestellung", since: "seit", parcels: "Pakete", open: "offen", more: "weitere", stuck: "hängen" },
+        empty: "Keine offenen Bestellungen.", order: "Bestellung", since: "seit", parcels: "Pakete", open: "offen", more: "weitere", stuck: "hängen", attention: "Wichtig", calm: "Nichts Dringendes – alles unterwegs", today: "Heute zugestellt", pipe: ["Bestellt", "Unterwegs", "Zustellung", "Zugestellt"] },
   th: { title: "คำสั่งซื้อ", steps: ["กำลังดำเนินการ", "แพ็กแล้ว", "จัดส่งแล้ว", "ได้รับแล้ว"], tiles: ["กำลังดำเนินการ", "ระหว่างทาง", "กำลังนำส่ง", "ได้รับแล้ว"],
         state: { ordered: "สั่งซื้อแล้ว", packed: "แพ็กแล้ว", shipped: "จัดส่งแล้ว", in_transit: "ระหว่างขนส่ง", out_for_delivery: "กำลังนำส่ง", failed_attempt: "นำส่งไม่สำเร็จ", delivered: "จัดส่งสำเร็จ", cancelled: "ยกเลิกแล้ว", returned: "ตีกลับ" },
-        empty: "ไม่มีคำสั่งซื้อที่ค้างอยู่", order: "คำสั่งซื้อ", since: "ตั้งแต่", parcels: "พัสดุ", open: "ค้างอยู่", more: "เพิ่มเติม", stuck: "ค้าง" },
+        empty: "ไม่มีคำสั่งซื้อที่ค้างอยู่", order: "คำสั่งซื้อ", since: "ตั้งแต่", parcels: "พัสดุ", open: "ค้างอยู่", more: "เพิ่มเติม", stuck: "ค้าง", attention: "ต้องดู", calm: "ไม่มีเรื่องด่วน – ทุกอย่างกำลังมา", today: "ส่งถึงวันนี้", pipe: ["สั่งแล้ว", "ระหว่างทาง", "กำลังนำส่ง", "ส่งถึงแล้ว"] },
   vi: { title: "Đơn hàng", steps: ["Đang xử lý", "Đóng gói", "Đã gửi", "Đã giao"], tiles: ["Đang xử lý", "Trên đường", "Đang giao", "Đã giao"],
         state: { ordered: "Đã đặt", packed: "Đã đóng gói", shipped: "Đã gửi", in_transit: "Đang vận chuyển", out_for_delivery: "Đang giao", failed_attempt: "Giao thất bại", delivered: "Đã giao", cancelled: "Đã hủy", returned: "Hoàn trả" },
-        empty: "Không có đơn hàng đang mở.", order: "Đơn", since: "từ", parcels: "Bưu kiện", open: "đang mở", more: "khác", stuck: "bị kẹt" },
+        empty: "Không có đơn hàng đang mở.", order: "Đơn", since: "từ", parcels: "Bưu kiện", open: "đang mở", more: "khác", stuck: "bị kẹt", attention: "Cần chú ý", calm: "Không có gì gấp – mọi thứ đang trên đường", today: "Đã giao hôm nay", pipe: ["Đã đặt", "Trên đường", "Đang giao", "Đã giao"] },
   id: { title: "Pesanan", steps: ["Diproses", "Dikemas", "Dikirim", "Diterima"], tiles: ["Diproses", "Di jalan", "Sedang diantar", "Terkirim"],
         state: { ordered: "Dipesan", packed: "Dikemas", shipped: "Dikirim", in_transit: "Dalam perjalanan", out_for_delivery: "Sedang diantar", failed_attempt: "Gagal antar", delivered: "Terkirim", cancelled: "Dibatalkan", returned: "Dikembalikan" },
-        empty: "Tidak ada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Paket", open: "terbuka", more: "lainnya", stuck: "tertahan" },
+        empty: "Tidak ada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Paket", open: "terbuka", more: "lainnya", stuck: "tertahan", attention: "Perlu perhatian", calm: "Tidak ada yang mendesak – semua dalam perjalanan", today: "Terkirim hari ini", pipe: ["Dipesan", "Di jalan", "Pengantaran", "Terkirim"] },
   ms: { title: "Pesanan", steps: ["Diproses", "Dibungkus", "Dihantar", "Diterima"], tiles: ["Diproses", "Dalam perjalanan", "Sedang dihantar", "Diterima"],
         state: { ordered: "Dipesan", packed: "Dibungkus", shipped: "Dihantar", in_transit: "Dalam transit", out_for_delivery: "Sedang dihantar", failed_attempt: "Gagal hantar", delivered: "Diterima", cancelled: "Dibatalkan", returned: "Dikembalikan" },
-        empty: "Tiada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Bungkusan", open: "terbuka", more: "lagi", stuck: "tersekat" },
+        empty: "Tiada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Bungkusan", open: "terbuka", more: "lagi", stuck: "tersekat", attention: "Perlu perhatian", calm: "Tiada yang mendesak – semua dalam perjalanan", today: "Dihantar hari ini", pipe: ["Dipesan", "Dalam perjalanan", "Penghantaran", "Diterima"] },
   zh: { title: "订单", steps: ["处理中", "已打包", "已发货", "已签收"], tiles: ["处理中", "运输中", "派送中", "已签收"],
         state: { ordered: "已下单", packed: "已打包", shipped: "已发货", in_transit: "运输中", out_for_delivery: "派送中", failed_attempt: "派送失败", delivered: "已签收", cancelled: "已取消", returned: "已退回" },
-        empty: "没有未完成的订单。", order: "订单", since: "自", parcels: "包裹", open: "未完成", more: "更多", stuck: "停滞" },
+        empty: "没有未完成的订单。", order: "订单", since: "自", parcels: "包裹", open: "未完成", more: "更多", stuck: "停滞", attention: "需要关注", calm: "没有紧急事项 – 一切都在路上", today: "今天已签收", pipe: ["已下单", "运输中", "派送", "已签收"] },
 };
 
 // Order state -> look of the parcel view (same palette and icons) and step of the 4-step bar.
@@ -528,6 +528,10 @@ class KurirCard extends HTMLElement {
       })
       .join("");
 
+    if (cfg.cockpit) {
+      this._renderCockpit(root, cfg, O, title, st);
+      return;
+    }
     if (cfg.compact) {
       this._renderCompact(root, cfg, O, T, title, orders, total, st);
       return;
@@ -627,6 +631,102 @@ class KurirCard extends HTMLElement {
     if (!path) return;
     history.pushState(null, "", path);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  // Cockpit: pipeline of all open orders, only the orders that need attention, shop chips.
+  _renderCockpit(root, cfg, O, title, st) {
+    const shops = Array.isArray(cfg.shops) && cfg.shops.length ? cfg.shops : ["lazada", "shopee", "aliexpress"];
+    const paths = cfg.shop_paths || {};
+    const all = (st.attributes.orders || []).filter((o) => shops.includes(o.shop));
+    const open = all.filter((o) => !["delivered", "cancelled", "returned"].includes(o.state));
+    const day = new Date(); day.setHours(0, 0, 0, 0);
+    // Closed by hand (kurir.import_orders) does not mean it arrived today.
+    const today = all.filter((o) => o.state === "delivered" && o.source !== "import" && o.closed_at && new Date(o.closed_at) >= day);
+    const n = (states) => open.filter((o) => states.includes(o.state)).length;
+    const pipe = [
+      [n(["ordered", "packed"]), KURIR_LOOK.packed.c, O.pipe[0]],
+      [n(["shipped", "in_transit"]), KURIR_LOOK.in_transit.c, O.pipe[1]],
+      [n(["out_for_delivery", "failed_attempt"]), KURIR_LOOK.out_for_delivery.c, O.pipe[2]],
+      [today.length, KURIR_LOOK.delivered.c, O.pipe[3]],
+    ];
+    const sumP = pipe.reduce((a, p) => a + p[0], 0) || 1;
+    const bar = pipe
+      .filter((p) => p[0] > 0)
+      .map((p) => `<div class="pseg" style="flex:${Math.max(p[0] / sumP, 0.12)};background:${p[1]}"><b>${p[0]}</b></div>`)
+      .join("");
+    const legend = pipe
+      .map((p) => `<span style="opacity:${p[0] ? 1 : 0.4}"><i style="background:${p[1]}"></i>${kurirEsc(p[2])} <b>${p[0]}</b></span>`)
+      .join("");
+    const rank = (o) => (o.state === "failed_attempt" ? 0 : o.state === "out_for_delivery" ? 1 : o.stuck ? 2 : 3);
+    const focus = open
+      .filter((o) => o.state === "failed_attempt" || o.state === "out_for_delivery" || o.stuck)
+      .sort((a, b) => rank(a) - rank(b))
+      .concat(today);
+    const maxFocus = Number.isFinite(parseInt(cfg.max_items, 10)) ? Math.min(parseInt(cfg.max_items, 10), 3) : 3;
+    const row = (o) => {
+      const done = o.state === "delivered";
+      const [lookKey] = KURIR_ORDER_LOOK[o.state] || ["unknown", 1];
+      const L = KURIR_LOOK[lookKey] || KURIR_LOOK.unknown;
+      const color = o.stuck && !done ? KURIR_LOOK.failed_attempt.c : L.c;
+      const label = done ? O.today : o.stuck && o.state !== "failed_attempt" && o.state !== "out_for_delivery" ? O.stuck : O.state[o.state] || o.state;
+      const names = Array.isArray(o.items) ? o.items : [];
+      const shop = KURIR_SHOPS[o.shop];
+      const path = this._path(paths[o.shop]);
+      return `<div class="frow${path ? " link" : ""}" data-path="${kurirEsc(path)}" style="--fc:${color}">
+        ${this._ico(o.stuck && !done ? "10_status_delayed" : L.f, L.i, color, "fdi")}
+        <div class="fname">${kurirEsc(names[0] || `${O.order} ${o.order_number}`)}${names.length > 1 ? ` <span>+${names.length - 1}</span>` : ""}</div>
+        <div class="fstate">${shop ? kurirEsc(shop.n) + " · " : ""}<b>${kurirEsc(label)}</b></div>
+      </div>`;
+    };
+    const focusHtml = focus.length
+      ? focus.slice(0, maxFocus).map(row).join("") + (focus.length > maxFocus ? `<div class="fmore">+${focus.length - maxFocus}</div>` : "")
+      : `<div class="calm">${kurirEsc(O.calm)}</div>`;
+    const chips = shops
+      .map((sh) => {
+        const k = KURIR_SHOPS[sh];
+        if (!k) return "";
+        const c = open.filter((o) => o.shop === sh).length;
+        const path = this._path(paths[sh]);
+        return `<div class="schip${path ? " link" : ""}${c ? "" : " zero"}" data-path="${kurirEsc(path)}" style="--sc:${k.c}">${cfg.icons === false ? "" : `<img src="${KURIR_ICON_BASE}${k.f}.svg?v=${KURIR_CARD_VERSION}" alt="">`}${kurirEsc(k.n)} <b>${c}</b></div>`;
+      })
+      .join("");
+    root.innerHTML = `
+      <style>${KURIR_CSS}
+        .head.k { margin-bottom: 10px; }
+        .kopen { margin-left:auto; font-size:13px; font-weight:800; color: var(--primary-text-color); white-space:nowrap; }
+        .kopen span { font-weight:600; color: var(--secondary-text-color); font-size:11px; }
+        .pbar { display:flex; gap:3px; height:20px; border-radius:6px; overflow:hidden; }
+        .pseg { display:flex; align-items:center; justify-content:center; min-width:22px; }
+        .pseg b { font-size:11px; font-weight:900; color:#111; }
+        .plegend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:10px; color: var(--secondary-text-color); }
+        .plegend i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:0; }
+        .plegend b { color: var(--primary-text-color); }
+        .ktitle { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color: var(--secondary-text-color); margin:12px 0 4px; }
+        .frow { display:grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items:center; gap:8px; padding:5px 8px; margin-top:4px; border-radius:10px; background: color-mix(in srgb, var(--fc) 10%, transparent); border:1px solid color-mix(in srgb, var(--fc) 35%, transparent); }
+        .frow img.fdi { width:22px; height:22px; } .frow ha-icon { --mdc-icon-size:16px; color: var(--fc); }
+        .fname { font-size:12px; font-weight:700; color: var(--primary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .fname span { color: var(--secondary-text-color); font-weight:600; }
+        .fstate { font-size:10px; color: var(--secondary-text-color); white-space:nowrap; } .fstate b { color: var(--fc); text-transform:uppercase; }
+        .fmore { font-size:10px; font-weight:700; color: var(--secondary-text-color); text-align:right; margin-top:2px; }
+        .calm { font-size:12px; color: var(--secondary-text-color); padding:4px 0; }
+        .schips { display:flex; gap:6px; margin-top:12px; flex-wrap:wrap; }
+        .schip { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:3px 9px 3px 5px; border-radius:999px; color: var(--sc); border:1px solid color-mix(in srgb, var(--sc) 45%, transparent); background: color-mix(in srgb, var(--sc) 10%, transparent); }
+        .schip img { width:16px; height:16px; } .schip b { color: var(--primary-text-color); }
+        .schip.zero { opacity:.45; }
+        .link { cursor:pointer; }
+      </style>
+      <ha-card>
+        <div class="head k">${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div><div class="kopen">${open.length} <span>${kurirEsc(O.open)}</span></div></div>
+        <div class="pbar">${bar}</div>
+        <div class="plegend">${legend}</div>
+        <div class="ktitle">${kurirEsc(O.attention)}</div>
+        ${focusHtml}
+        <div class="schips">${chips}</div>
+      </ha-card>`;
+    root.querySelectorAll("[data-path]").forEach((el) => {
+      const path = el.getAttribute("data-path");
+      if (path) el.addEventListener("click", () => this._go(path));
+    });
   }
 
   // One line per order: for dashboards where the card shares a column with other cards.

@@ -62,3 +62,9 @@ class OrderRowsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RowSourceTest(unittest.TestCase):
+    def test_rows_carry_state_source(self):
+        book = book_with(("lazada", "111111111111111", "delivered", "2026-12-20T10:00:00+07:00", []))
+        self.assertEqual(orders.order_rows(book, {}, NOW, 3, None)[0]["source"], "mail")

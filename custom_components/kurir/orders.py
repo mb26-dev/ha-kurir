@@ -354,6 +354,7 @@ def order_rows(book: OrderBook, tracks: dict, now: str, keep_days: int, stuck_da
                 "parcels": parcels,
                 "placed_at": order.placed_at,
                 "closed_at": order.closed_at,
+                "source": order.state_source,
             }
         )
 
