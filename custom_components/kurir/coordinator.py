@@ -98,6 +98,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self._removal_listeners: list[Any] = []
         self.orders = OrderBook()
         self.mail_poller: Any = None
+        self.companion: Any = None
         self._stuck_sent: set[str] = set()
 
     # ------------------------------------------------------------------ config

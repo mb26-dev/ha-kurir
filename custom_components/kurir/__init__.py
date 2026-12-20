@@ -44,6 +44,7 @@ from .const import (
     STATUSES,
     VERSION,
 )
+from .companion_link import CompanionLink
 from .coordinator import KurirCoordinator
 from .mail_poller import MailPoller, mailbox_configs
 from .notify_orders import async_setup as async_setup_notifications
@@ -185,6 +186,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: KurirConfigEntry) -> boo
     coordinator.mail_poller.async_start()
     entry.async_on_unload(coordinator.mail_poller.async_stop)
     await async_setup_notifications(hass, entry)
+    coordinator.companion = CompanionLink(hass, coordinator)
+    for unsub in coordinator.companion.async_start():
+        entry.async_on_unload(unsub)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 

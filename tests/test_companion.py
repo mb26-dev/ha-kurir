@@ -1,0 +1,107 @@
+"""Companion app results and shop pushes become order updates - by numbers only."""
+
+import json
+import pathlib
+import unittest
+
+from _loader import load
+
+mods = load("const", "carriers", "orders", "mailtext", "mailparse", "companion")
+comp = mods["companion"]
+FIX = pathlib.Path(__file__).resolve().parent / "fixtures" / "companion"
+NOW = "2026-12-20T13:10:00+07:00"
+
+
+def fixture(name):
+    return json.loads((FIX / name).read_text(encoding="utf-8"))
+
+
+class TrackingTextTest(unittest.TestCase):
+    def test_lazada_delivery_detail(self):
+        text = fixture("lazada_in_transit_20261220.json")["orders"][1]["tracking_text"]
+        parsed = comp.parse_tracking_text(text, NOW)
+        self.assertEqual(parsed["state"], "in_transit")
+        self.assertEqual(parsed["tracking_number"], "TH65019G0QHE2H0")
+        first = parsed["events"][0]
+        self.assertEqual(first["time"], "2026-12-20T09:15:00")
+        self.assertTrue(first["event"].startswith("Package has arrived at the delivery facility"))
+        self.assertEqual(parsed["events"][1]["location"], "บางเสาธง")
+        self.assertEqual(parsed["events"][-1]["event"], "Order received")
+        self.assertEqual(parsed["events"][-1]["time"], "2026-12-17T14:32:00")
+
+    def test_year_rollover(self):
+        parsed = comp.parse_tracking_text("Delivery Detail\nIn Transit\nPicked up\n30 Dec 10:00", "2027-01-02T08:00:00+07:00")
+        self.assertEqual(parsed["events"][0]["time"], "2026-12-30T10:00:00")
+
+    def test_delivered_and_out_for_delivery(self):
+        self.assertEqual(comp.parse_tracking_text("Delivery Detail\nDelivered\nPackage delivered!\n16 Dec 14:00", NOW)["state"], "delivered")
+        self.assertEqual(comp.parse_tracking_text("Delivery Detail\nIn Transit\nYour parcel is out for delivery\n20 Dec 08:00", NOW)["state"], "out_for_delivery")
+        self.assertEqual(comp.parse_tracking_text("รายละเอียดการจัดส่ง\nจัดส่งสำเร็จ\n16 Dec 14:00", NOW)["state"], "delivered")
+
+
+class CompanionPayloadTest(unittest.TestCase):
+    def test_companion_payload_to_updates(self):
+        data = fixture("lazada_in_transit_20261220.json")
+        data["orders"][1]["order_number"] = "1143394774896610"
+        updates, parcels = comp.companion_to_updates(data, NOW)
+        self.assertEqual(len(updates), 1)
+        u = updates[0]
+        self.assertEqual((u.shop, u.order_numbers, u.state, u.source), ("lazada", ["1143394774896610"], "in_transit", "companion"))
+        self.assertEqual(u.tracking_numbers, ["TH65019G0QHE2H0"])
+        self.assertEqual({p["tracking_number"] for p in parcels}, {"TH65019FRMB77H0", "TH65019G0QHE2H0"})
+        p = next(p for p in parcels if p["tracking_number"] == "TH65019G0QHE2H0")
+        self.assertEqual(p["status"], "in_transit")
+        self.assertGreater(len(p["events"]), 5)
+
+    def test_missing_order_number_creates_no_order(self):
+        updates, parcels = comp.companion_to_updates(fixture("lazada_in_transit_20261220.json"), NOW)
+        self.assertEqual(updates, [])
+        self.assertEqual(len(parcels), 2)
+
+    def test_order_number_read_from_detail_text(self):
+        data = {"shop": "lazada", "orders": [{"detail_text": "Order No. 1134316430596610\nPlaced on 14 Dec", "tracking_numbers": []}]}
+        updates, _ = comp.companion_to_updates(data, NOW)
+        self.assertEqual(updates[0].order_numbers, ["1134316430596610"])
+
+    def test_cancelled_closed_items(self):
+        data = {"shop": "lazada", "orders": [], "closed_items": [{"open_item": "RS607 #TN:TH1", "order_number": "1143392983396610", "state": "cancelled"}]}
+        updates, _ = comp.companion_to_updates(data, NOW)
+        self.assertEqual((updates[0].order_numbers, updates[0].state), (["1143392983396610"], "cancelled"))
+
+    def test_failed_sync_gives_nothing(self):
+        self.assertEqual(comp.companion_to_updates({"shop": "lazada", "ok": False, "error": "x"}, NOW), ([], []))
+
+
+class PushTest(unittest.TestCase):
+    known = {"TH65019FGMGW6H0": "tracking", "1143392983396610": "order"}
+
+    def test_push_without_number_ignored(self):
+        self.assertIsNone(comp.push_to_update("lazada", "ส่งพัสดุเรียบร้อยแล้ว!", "พัสดุของคุณถูกจัดส่งแล้ว", self.known, NOW))
+
+    def test_push_with_tracking_number(self):
+        u = comp.push_to_update("lazada", "Delivery Status Update", "Parcel TH65019FGMGW6H0 has been delivered", self.known, NOW)
+        self.assertEqual((u.tracking_numbers, u.state, u.order_numbers, u.source), (["TH65019FGMGW6H0"], "delivered", [], "push"))
+
+    def test_push_with_unknown_number_ignored(self):
+        self.assertIsNone(comp.push_to_update("lazada", "Update", "Parcel TH99999999999H0 delivered", self.known, NOW))
+
+    def test_push_with_order_number_and_no_status_ignored(self):
+        self.assertIsNone(comp.push_to_update("lazada", "Rate your order", "Order 1143392983396610", self.known, NOW))
+
+
+class OpenItemsTest(unittest.TestCase):
+    def test_open_items_carry_numbers(self):
+        book = mods["orders"].OrderBook()
+        o = mods["orders"]
+        book.apply(o.OrderUpdate(shop="lazada", order_numbers=["1143394774896610"], state="shipped", source="mail",
+                                 items=[o.OrderItem(name="Slow fuse 5x20")], tracking_numbers=["TH65019G0QHE2H0"]), NOW)
+        book.apply(o.OrderUpdate(shop="lazada", order_numbers=["1111111111111111"], state="delivered", source="mail",
+                                 items=[o.OrderItem(name="Done")]), NOW)
+        book.apply(o.OrderUpdate(shop="shopee", order_numbers=["#2512190000ABCDE"], state="ordered", source="mail",
+                                 items=[o.OrderItem(name="Cable")]), NOW)
+        self.assertEqual(comp.open_items(book, "lazada"), ["Slow fuse 5x20 #ON:1143394774896610 #TN:TH65019G0QHE2H0"])
+        self.assertEqual(comp.open_items(book, "shopee"), ["Cable #ON:#2512190000ABCDE"])
+
+
+if __name__ == "__main__":
+    unittest.main()

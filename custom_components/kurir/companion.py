@@ -1,0 +1,162 @@
+"""Results of the Kurir Companion app and shop pushes, turned into order updates.
+
+Pure Python, no Home Assistant imports. Orders are only created or matched by order number;
+a tracking number only updates the parcel it names.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+import re
+from typing import Any
+
+from .carriers import find_tracking_numbers, normalize_tracking_number
+from .const import ORDER_FINAL
+from .mailparse import _GENERIC_STATES, _TH_STATES
+from .orders import OrderBook, OrderUpdate
+
+_MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+_TIME_LINE = re.compile(r"^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?(?:\s+(\d{4}))?,?\s+(\d{1,2}):(\d{2})$")
+_PLACE = re.compile(r"\[([^\[\]]+)\]\s*$")
+_ORDER_NO = re.compile(r"(?:order\s*(?:no\.?|number|id|#)|หมายเลขคำสั่งซื้อ|เลขที่คำสั่งซื้อ)\s*[:#]?\s*(#?[0-9A-Z]{14,20})", re.I)
+_HEADERS = ("delivery detail", "tracking detail", "รายละเอียดการจัดส่ง", "ข้อมูลการจัดส่ง")
+
+# Order states the companion reports, as parcel statuses for the courier timeline.
+ORDER_TO_PARCEL = {
+    "ordered": "pending",
+    "packed": "packed",
+    "shipped": "in_transit",
+    "in_transit": "in_transit",
+    "out_for_delivery": "out_for_delivery",
+    "failed_attempt": "failed_attempt",
+    "delivered": "delivered",
+    "returned": "returned",
+}
+_PARCEL_NEWS = ("delivered", "failed_attempt", "out_for_delivery", "returned")
+_NUMBER = re.compile(r"#?[0-9A-Z]{12,20}")
+
+
+def classify(text: str) -> str:
+    """Order state named in a short text (English or Thai), '' when none."""
+    for state, rx in _TH_STATES + _GENERIC_STATES:
+        if rx.search(text or ""):
+            return state
+    return ""
+
+
+def _when(day: str, mon: str, year: str | None, hh: str, mm: str, now: datetime) -> str:
+    month = _MONTHS.get(mon.lower()[:3])
+    if not month:
+        return ""
+    y = int(year) if year else now.year
+    if not year and month > now.month + 1:
+        y -= 1
+    try:
+        return datetime(y, month, int(day), int(hh), int(mm)).isoformat()
+    except ValueError:
+        return ""
+
+
+def parse_tracking_text(text: str, now: str) -> dict[str, Any]:
+    """State, tracking number and timeline (newest first) of a shop app's delivery detail page."""
+    ref = datetime.fromisoformat(now)
+    lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    header = ""
+    for i, line in enumerate(lines[:-1]):
+        if line.lower() in _HEADERS:
+            header = classify(lines[i + 1]) or ("in_transit" if lines[i + 1].lower() == "in transit" else "")
+            break
+    events: list[dict[str, str]] = []
+    for i, line in enumerate(lines):
+        m = _TIME_LINE.match(line)
+        if not m or i == 0:
+            continue
+        when = _when(*m.groups(), ref)
+        prev = lines[i - 1]
+        if not when or _TIME_LINE.match(prev):
+            continue
+        place = _PLACE.search(prev)
+        events.append(
+            {"time": when, "event": _PLACE.sub("", prev).strip(), "location": place.group(1).strip() if place else ""}
+        )
+    found = find_tracking_numbers(text)
+    state = header
+    if events:
+        latest = classify(events[0]["event"])
+        if latest in ("delivered", "out_for_delivery", "failed_attempt", "returned"):
+            state = latest
+        elif not state and latest:
+            state = latest
+    return {"state": state, "tracking_number": found[0][0] if found else "", "events": events}
+
+
+def _order_number(entry: dict[str, Any]) -> str:
+    number = str(entry.get("order_number") or "").strip()
+    if number:
+        return number
+    for key in ("detail_text", "tracking_text", "list_entry"):
+        m = _ORDER_NO.search(str(entry.get(key) or ""))
+        if m:
+            return m.group(1).upper()
+    return ""
+
+
+def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpdate], list[dict[str, Any]]]:
+    """Order updates (only for entries with an order number) and parcel timelines of one app sync."""
+    if not data or data.get("ok") is False:
+        return [], []
+    shop = str(data.get("shop") or "")
+    updates: list[OrderUpdate] = []
+    parcels: list[dict[str, Any]] = []
+    for entry in data.get("orders") or []:
+        parsed = parse_tracking_text(str(entry.get("tracking_text") or entry.get("detail_text") or ""), now)
+        tns = [normalize_tracking_number(t) for t in entry.get("tracking_numbers") or [] if t]
+        if parsed["tracking_number"] and parsed["tracking_number"] not in tns:
+            tns.insert(0, parsed["tracking_number"])
+        state = "cancelled" if entry.get("cancelled") else parsed["state"]
+        when = parsed["events"][0]["time"] if parsed["events"] else now
+        number = _order_number(entry)
+        if number:
+            updates.append(
+                OrderUpdate(shop=shop, order_numbers=[number], state=state, source="companion", time=when, tracking_numbers=tns)
+            )
+        status = ORDER_TO_PARCEL.get(state, "")
+        for tn in tns[:1]:
+            if parsed["events"] or status:
+                parcels.append({"tracking_number": tn, "status": status, "events": parsed["events"], "shop": shop})
+    for closed in data.get("closed_items") or []:
+        number = str(closed.get("order_number") or "").strip()
+        if number:
+            updates.append(
+                OrderUpdate(shop=shop, order_numbers=[number], state=str(closed.get("state") or "cancelled"), source="companion", time=now)
+            )
+    return updates, parcels
+
+
+def push_to_update(shop: str, title: str, text: str, known: dict[str, str], now: str) -> OrderUpdate | None:
+    """A shop push counts only when it names an order or tracking number Kurir already knows, plus a state."""
+    blob = f"{title}\n{text}"
+    state = classify(blob)
+    if not state:
+        return None
+    for raw in _NUMBER.findall(blob.upper()):
+        kind = known.get(raw) or known.get(normalize_tracking_number(raw))
+        if kind == "order":
+            return OrderUpdate(shop=shop, order_numbers=[raw], state=state, source="push", time=now)
+        if kind == "tracking" and state in _PARCEL_NEWS:
+            return OrderUpdate(shop=shop, state=state, source="push", time=now, tracking_numbers=[normalize_tracking_number(raw)])
+    return None
+
+
+def open_items(book: OrderBook, shop: str) -> list[str]:
+    """Open orders of a shop for the app: '<first item> #ON:<order number> #TN:<tracking number>'."""
+    out: list[str] = []
+    for order in book.orders.values():
+        if order.shop != shop or order.state in ORDER_FINAL:
+            continue
+        names = [i.name for i in order.items if not i.cancelled]
+        entry = f"{names[0] if names else order.order_number} #ON:{order.order_number}"
+        if order.parcels:
+            entry += f" #TN:{order.parcels[0]}"
+        out.append(entry)
+    return out

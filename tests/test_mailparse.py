@@ -57,6 +57,11 @@ class GenericTest(unittest.TestCase):
         self.assertEqual(upd.order_numbers, ["2234567890123456"])
         self.assertEqual(upd.state, "shipped")
 
+    def test_will_be_delivered_is_not_delivered(self):
+        u = mailparse.parse_mail(msg("no-reply@lazada.co.th", "Your package is on the way",
+                                     "Order number: 1143394774896610\nPackage has arrived at the delivery facility and will be delivered to you soon!"))
+        self.assertNotEqual(u.state, "delivered")
+
     def test_price_not_order_number(self):
         upd = mailparse.parse_mail(msg("noreply@support.lazada.co.th", "Your order", "Total ฿1134287220.00 paid"))
         self.assertIsNone(upd)
