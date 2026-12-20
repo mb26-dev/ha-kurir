@@ -1,0 +1,12 @@
+{
+ "sender": "noreply@support.lazada.co.th",
+ "subject": "E-invoice for order 1140099306796610",
+ "received": "Sun, 6 Dec 2026 02:52:11 +0800 (CST)",
+ "text": "เติมเงิน&\nดีลออนไลน์\n ลาซมอลล์\n คูปองลดเพิ่ม\n สินค้าชั้นนำ\nจากต่างประเทศ\n ---- อีเมลฉบับนี้ถูกส่งในนาม บริษัท ลาซาด้า เอ็กซ์เพรส จำกัด ----\nเรียน ลูกค้าที่เคารพ,\nลาซาด้าขอจัดส่ง ใบเสร็จรับเงินอิเล็กทรอนิกส์ ในรูปแบบ PDF\n โดยท่านสามารถเปิดดูรายละเอียดได้ตามไฟล์แนบตามอีเมลฉบับนี้\n ใบเสร็จรับเงินอิเล็กทรอนิกส์นี้ได้สามารถใช้เป็นเอกสารหลักฐานเพื่อยืนยันว่าลาซาด้าได้รับชำระค่าขนส่งเรียบร้อยแล้ว\n ตามคำสั่งซื้อหมายเลข: 1140099306796610\nขอแสดงความนับถือ\n บริษัท ลาซาด้า เอ็กซ์เพรส จำกัด \nหมายเหตุ:\nอีเมลฉบับนี้เป็นการแจ้งข้อมูลอัตโนมัติ กรุณาอย่าตอบกลับ\n หากต้องการสอบถามรายละเอียดเพิ่มเติม สามารถติดต่อแผนกบริการลูกค้าได้ที่\n  \n ---- This email is sent on behalf of Lazada Express Limited. ----\nDear Valued Customer,\n Greetings! We are pleased to enclose your e-Invoice/e-Receipt herein for your\n perusal.\nThis e-Invoice/e-Receipt is issued to acknowledge that the shipping payment for\n the order 1140099306796610 has been received.\nThank you and have a great day ahead.\nBest Regards,\n Customer Care Department\n LAZADA Thailand.\nNote:\n This e-mail is automatically generated - please do not reply to this\n email.\n Should you need further assistance please contact our Customer Service at \n  \n ดาวน์โหลดแอป\n ฝ่ายดูเเลลูกค้า\n |\n ติดต่อเรา\nห้องเลขที่ 2901 ชั้น 29 อาคารภิรัชทาวเวอร์ 689 ถนนสุขุมวิท แขวงคลองตันเหนือ เขตวัฒนา\n กรุงเทพมหานคร 10110\nอีเมลฉบับนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ",
+ "expect": {
+  "order_numbers": [],
+  "status": "",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

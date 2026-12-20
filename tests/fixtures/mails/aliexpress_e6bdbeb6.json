@@ -1,0 +1,12 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Your 4 packages have delivery updates",
+ "received": "Fri, 4 Dec 2026 06:02:51 +0000",
+ "text": "Check the latest progress inside \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Package updates\nHi XXX,\nYou have 4 packages on their way to you. Click below to stay updated on the delivery progress.\n Track packages\n.\nPackage details\nLeft sorting center\n BroadLink RM4 BestCon RM4...\n 2-Pack\nLeft sorting center\n FOR LILYGO T-Display-S3 E...\n Only Grey case\nLeft sorting center\n 10.1-inch ESP32P4 develop...\n JC8012P4A1C-I-W-Y, China Mainland\nLeft sorting center\n FOR LILYGO T-Display-S3 E...\n Only Grey case\n ",
+ "expect": {
+  "order_numbers": [],
+  "status": "",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

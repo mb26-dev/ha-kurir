@@ -1,0 +1,12 @@
+{
+ "sender": "info@mail.shopee.co.th",
+ "subject": "You have confirmed the shipping option for return request  2612160319YQ3CB",
+ "received": "Wed, 16 Dec 2026 07:15:34 +0000 (UTC)",
+ "text": "Hi XXX,\nYou have selected Flash Express - Return as the shipping courier for your return request 2612160319YQ3CB. \nWHAT'S NEXT\nPlease follow the return instructions in App and ship out the product(s) to the return address.View Return Instructions\n*Important: You must ship out the product(s) by 19 ธ.ค. 2026, otherwise the return request will be automatically cancelled. \n Cheers, \n Shopee Team \n Need help? Contact us: \n ช้อปเลยที่ Shopee \n นโยบายความเป็นส่วนตัว|เงื่อนไขการให้บริการ\n อีเมลฉบับนี้เป็นการแจ้งข้อมูลจากระบบอัตโนมัติ กรุณาอย่าตอบกลับอีเมลนี้\n เพิ่ม XXX ในรายชื่อผู้ติดต่อ เพื่อมั่นใจว่าข่าวสารจากเราจะเข้าไปอยู่ในอินบ็อกของคุณ\n Singha Complex 1788 New Petchaburi Rd, Bangkapi Huai Khwang, Bangkok 10310, Thailand",
+ "expect": {
+  "order_numbers": [],
+  "status": "",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

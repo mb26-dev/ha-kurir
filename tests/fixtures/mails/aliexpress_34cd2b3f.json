@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078418831546831: order shipped",
+ "received": "Fri, 4 Dec 2026 15:40:22 +0000",
+ "text": "Track your order \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \nHi XXX,\nYour order 3078418831546831 has shipped, and you can track its every move by clicking below.\n.\n Track order\n Orange Pi Zero 3 4GB 2GB 1GB ...\nBundle 7, 1GB RAM, C...\nx1\nOrder total\n฿1,245.99\n See order details\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\nYour package's timely arrival is our priority. We're closely tracking its progress for you. \n See more items\n ",
+ "expect": {
+  "order_numbers": [
+   "3078418831546831"
+  ],
+  "status": "shipped",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

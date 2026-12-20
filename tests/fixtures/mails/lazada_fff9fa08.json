@@ -1,0 +1,16 @@
+{
+ "sender": "noreply@support.lazada.co.th",
+ "subject": "Order number 1134287220096610 has been successfully shipped",
+ "received": "Fri, 18 Dec 2026 14:35:06 +0800 (CST)",
+ "text": "Your order has been delivered, click to see details\nเติมเงิน & ดีลออนไลน์\nLazMall\nคูปองลดจัดเต็ม\nสินค้าชั้นนำจากต่างประเทศ\nYour order has been delivered\nHi XXX,\nThanks for shopping with us! We are glad to inform you that your order #1134287220096610 has been fully delivered with details as below. We hope you enjoy your purchase on Lazada.co.th!\nWhat's Next?\nPlease let us know what you think about the product. Your opinion will help us and our sellers improve.\nDelivery Details\nName:\nXXX \nAddress:\nXXX\nPhone:\nXXX\nEmail:\nXXX\nParcel 1\nSold by: ธันไฟฟ้าออนไลน์ thunonline\n Nano Waterproof Box 6X6\", Waterproof Box, Cable Storage Box, Waterproof Box, Plastic Box (Width 149 mm X Length 149 mm X Height 82.5 mm) Model Nano-204W, White, Waterproof 204W, Nano Electric Protection.\nTHB 80.00\nQuantity: 1\nSubtotal:\nTHB\n80.00\nShipping fee:\nTHB\n38.00\nDiscount:\nTHB\n50.00\nService fee:\nTHB\n0.00\nTotal (VAT included):\nTHB\n68.00\nShipping Option:\nSTANDARD\nPaid by:\nCredit or Debit Card\nNeed help?\nEnjoy Free Returns\nReturn items within the return window of up to 30 days, no fees will be charged for our convenient drop-off and pick up services. Click here to see our return policy.\nRemember to keep your invoice and original packaging in case need to claim a warranty.\nEnjoy FREE RETURNS for up to 30 days\n",
+ "expect": {
+  "order_numbers": [
+   "1134287220096610"
+  ],
+  "status": "delivered",
+  "tracking_numbers": [],
+  "items": [
+   "Nano Waterproof Box 6X6\", Waterproof Box"
+  ]
+ }
+}

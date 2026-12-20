@@ -1,0 +1,12 @@
+{
+ "sender": "noreply@support.lazada.co.th",
+ "subject": "Hi XXX, How was your recent LazMall shopping experience?",
+ "received": "Sat, 12 Dec 2026 18:10:41 +0800 (CST)",
+ "text": "We would love to hear from you\n(Please scroll down for English)\nเรียน คุณ XXX ,\nเพื่อพัฒนาประสบการณ์การซื้อสินค้าให้ได้ดียิ่งขึ้น ทางลาซาด้า ขอเชิญชวนมาทำแบบสอบถามสั้นๆ ไม่เกิน 3 นาที คำตอบของคุณจะช่วยให้เราเข้าใจความต้องการ และ ช่วยพัฒนาประสบการณ์การช้อปปิ้งออนไลน์ของคุณให้ดียิ่งขึ้นกว่าเดิมในอนาคต\nคุณมีแนวโน้มมากน้อยแค่ไหนที่จะแนะนำ ลาซมอลล์ ให้กับเพื่อน และ ครอบครัวของคุณ\nกรุณาคลิกที่ไอคอนรูปยิ้มด้านบนเพื่อตอบแบบสอบถาม (10 หมายถึง มีแนวโน้มที่จะแนะนำเป็นอย่างยิ่ง)\nขอบคุณที่สั่งซื้อสินค้ากับลาซมอลล์ และสนับสนุนเรามาโดยตลอด \n ทีมลาซาด้า ประเทศไทย\nDear XXX ,\nKeeping a valued customer like you happy is our top priority.\nWe would like to find out more about your recent LazMall shopping experience to continuously improve, and we hope you can spare 3 minutes to answer this short survey.\nHow likely are you to recommend LazMall to a friend or colleague?\nKindly select a rating on a scale of 0 (Highly unlikely) to 10 (Highly likely)\nThank you for your feedback and recent purchase on LazMall. \n Sincerely, \n Lazada Thailand team",
+ "expect": {
+  "order_numbers": [],
+  "status": "",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

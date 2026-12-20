@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Package 864978378784: with local carrier",
+ "received": "Sat, 19 Dec 2026 08:17:15 +0000",
+ "text": "Track shipping status inside \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Collected by local carrier\nHi XXX,\nYour package 864978378784 has been collected by the local carrier in the destination country/region.\nIt is now heading to the final delivery center. Track below and get ready to welcome your purchase!\n Track delivery\n .\n.\n Package details\n.\n FOR LILYGO T-Display-S3 ESP32-S3 Dev...\n Only Grey case\n x1\n.\n.\n DFRobot Gravity I2C IP68 Waterproof ...\n x1\n.\n.\n Square Liquid Silicone Mobile Cover ...\n Navy Blue, Poco F8 ultra\n x1\n.\n .\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\n ",
+ "expect": {
+  "order_numbers": [],
+  "status": "in_transit",
+  "tracking_numbers": [
+   "864978378784"
+  ],
+  "items": []
+ }
+}

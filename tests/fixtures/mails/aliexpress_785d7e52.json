@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078551495806831: collected by the carrier",
+ "received": "Wed, 2 Dec 2026 05:32:37 +0000",
+ "text": "Track shipping status inside \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Package in transit\nHi XXX,\nYour package, containing order 3078551495806831, has been collected by our shipping partner. Click below to track it for peace of mind.\n Track delivery\n .\n.\n Package details\n.\n BroadLink RM4 BestCon RM4C Mini Wi-F...\n 2-Pack\n x1\n.\n.\n Heltec GPS Module L76K 2.8V~4.3V Pow...\n 1PC\n x1\n.\n .\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\nDepending on your purchases, items from one or more orders may ship together. \n ",
+ "expect": {
+  "order_numbers": [
+   "3078551495806831"
+  ],
+  "status": "shipped",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

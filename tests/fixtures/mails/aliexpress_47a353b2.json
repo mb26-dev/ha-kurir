@@ -1,0 +1,12 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Your 2 packages have delivery updates",
+ "received": "Mon, 7 Dec 2026 11:02:33 +0000",
+ "text": "Check the latest progress inside \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Package updates\nHi XXX,\nYou have 2 packages on their way to you. Click below to stay updated on the delivery progress.\n Track packages\n.\nPackage details\nLeft sorting center\n Orange Pi Zero 3 4GB 2GB ...\n Bundle 7, 1GB RAM, CN\nLeft sorting center\n FOR LILYGO T-Display-S3 E...\n Only Grey case\n ",
+ "expect": {
+  "order_numbers": [],
+  "status": "",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

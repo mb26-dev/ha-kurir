@@ -1,0 +1,16 @@
+{
+ "sender": "noreply@support.lazada.co.th",
+ "subject": "Order number 1142787371696610 has been successfully shipped",
+ "received": "Wed, 16 Dec 2026 18:04:50 +0800 (CST)",
+ "text": "Your order has been delivered, click to see details\nเติมเงิน & ดีลออนไลน์\nLazMall\nคูปองลดจัดเต็ม\nสินค้าชั้นนำจากต่างประเทศ\nYour order has been delivered\nHi XXX,\nThanks for shopping with us! We are glad to inform you that your order #1142787371696610 has been fully delivered with details as below. We hope you enjoy your purchase on Lazada.co.th!\nWhat's Next?\nPlease let us know what you think about the product. Your opinion will help us and our sellers improve.\nDelivery Details\nName:\nXXX \nAddress:\nXXX\nPhone:\nXXX\nEmail:\nXXX\nParcel 1\nSold by: Power tech\n Chicken Intestines, Chicken Intestines Wrapped in Wires, White, Black, Many Sizes: 4/6/8/10/12/14/16/18/20/25/30mm. Choose the Size According to Usage.\nTHB 21.56\nQuantity: 1\n Chicken Intestines, Chicken Intestines Wrapped in Wires, White, Black, Many Sizes: 4/6/8/10/12/14/16/18/20/25/30mm. Choose the Size According to Usage.\nTHB 18.62\nQuantity: 1\nSubtotal:\nTHB\n40.18\nShipping fee:\nTHB\n38.00\nDiscount:\nTHB\n0.00\nService fee:\nTHB\n0.00\nTotal (VAT included):\nTHB\n78.18\nShipping Option:\nSTANDARD\nPaid by:\nCredit or Debit Card\nNeed help?\nEnjoy Free Returns\nReturn items within the return window of up to 30 days, no fees will be charged for our convenient drop-off and pick up services. Click here to see our return policy.\nRemember to keep your invoice and original packaging in case need to claim a warranty.\nEnjoy FREE RETURNS for up to 30 days\n",
+ "expect": {
+  "order_numbers": [
+   "1142787371696610"
+  ],
+  "status": "delivered",
+  "tracking_numbers": [],
+  "items": [
+   "Chicken Intestines, Chicken Intestines W"
+  ]
+ }
+}

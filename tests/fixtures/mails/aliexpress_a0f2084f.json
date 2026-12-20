@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078441496066831: received by sorting center",
+ "received": "Tue, 1 Dec 2026 17:41:34 +0000",
+ "text": "On the move in the origin country/region. \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Sorting in progress\nHi XXX,\nYour package, containing order 3078441496066831, has arrived at the sorting center of origin. Please click the button below for the latest tracking details.\n Track package\n .\n.\n Package details\n.\n FOR LILYGO T-Display-S3 ESP32-S3 Dev...\n Only Grey case\n x1\n.\n.\n DFRobot Gravity I2C IP68 Waterproof ...\n x1\n.\n.\n Square Liquid Silicone Mobile Cover ...\n Navy Blue, Poco F8 ultra\n x1\n.\n .\n.\n ",
+ "expect": {
+  "order_numbers": [
+   "3078441496066831"
+  ],
+  "status": "in_transit",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

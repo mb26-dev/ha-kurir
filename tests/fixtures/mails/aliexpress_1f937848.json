@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078441496066831: left warehouse",
+ "received": "Tue, 1 Dec 2026 11:33:27 +0000",
+ "text": "Moving within origin country/region \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Left the warehouse\nHi XXX,\nYour package, containing order 3078441496066831, has left the warehouse and is on the move. Please click the button below for the latest tracking details.\n Track order\n .\n.\n Package details\n.\n FOR LILYGO T-Display-S3 ESP32-S3 Dev...\n Only Grey case\n x1\n.\n.\n DFRobot Gravity I2C IP68 Waterproof ...\n x1\n.\n.\n Square Liquid Silicone Mobile Cover ...\n Navy Blue, Poco F8 ultra\n x1\n.\n .\n.\nDepending on your purchases, items from one or more orders may ship together. \n ",
+ "expect": {
+  "order_numbers": [
+   "3078441496066831"
+  ],
+  "status": "shipped",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

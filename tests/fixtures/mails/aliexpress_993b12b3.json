@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078281075646831: order shipped",
+ "received": "Wed, 2 Dec 2026 06:06:01 +0000",
+ "text": "Track your order \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \nHi XXX,\nYour order 3078281075646831 has shipped, and you can track its every move by clicking below.\n.\n Track order\n Heltec GPS Module L76K 2.8V~4...\n1PC\nx1\nOrder total\n฿163.63\n See order details\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\nYour package's timely arrival is our priority. We're closely tracking its progress for you. \n See more items\n ",
+ "expect": {
+  "order_numbers": [
+   "3078281075646831"
+  ],
+  "status": "shipped",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

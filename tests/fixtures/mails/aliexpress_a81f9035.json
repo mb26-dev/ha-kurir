@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Package 864978378784: import clearance started",
+ "received": "Wed, 16 Dec 2026 03:35:14 +0000",
+ "text": "At customs in destination country/region \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Import clearance started\nHi XXX,\nYour package 864978378784 is now going through import clearance. Please click the button below for the latest tracking details.\n Track package\n .\n.\n Package details\n.\n FOR LILYGO T-Display-S3 ESP32-S3 Dev...\n Only Grey case\n x1\n.\n.\n DFRobot Gravity I2C IP68 Waterproof ...\n x1\n.\n.\n Square Liquid Silicone Mobile Cover ...\n Navy Blue, Poco F8 ultra\n x1\n.\n .\n.\n ",
+ "expect": {
+  "order_numbers": [],
+  "status": "in_transit",
+  "tracking_numbers": [
+   "864978378784"
+  ],
+  "items": []
+ }
+}

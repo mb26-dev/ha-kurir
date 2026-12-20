@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078551495806831: received by sorting center",
+ "received": "Wed, 2 Dec 2026 05:33:18 +0000",
+ "text": "On the move in the origin country/region. \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Sorting in progress\nHi XXX,\nYour package, containing order 3078551495806831, has arrived at the sorting center of origin. Please click the button below for the latest tracking details.\n Track package\n .\n.\n Package details\n.\n BroadLink RM4 BestCon RM4C Mini Wi-F...\n 2-Pack\n x1\n.\n.\n Heltec GPS Module L76K 2.8V~4.3V Pow...\n 1PC\n x1\n.\n .\n.\n ",
+ "expect": {
+  "order_numbers": [
+   "3078551495806831"
+  ],
+  "status": "in_transit",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

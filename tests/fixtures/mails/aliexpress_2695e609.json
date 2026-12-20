@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Package 864975218811 has cleared customs",
+ "received": "Wed, 16 Dec 2026 07:09:04 +0000",
+ "text": "Track shipping status inside \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Cleared customs\nHi XXX,\nGreat news, your package 864975218811 has successfully cleared customs. Stay in control by tracking your delivery now!\n Track delivery\n .\n.\n Package details\n.\n 10.1-inch ESP32P4 development board ...\n JC8012P4A1C-I-W-Y, China Mainland\n x1\n.\n .\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\n ",
+ "expect": {
+  "order_numbers": [],
+  "status": "in_transit",
+  "tracking_numbers": [
+   "864975218811"
+  ],
+  "items": []
+ }
+}

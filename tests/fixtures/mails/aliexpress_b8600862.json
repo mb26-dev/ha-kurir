@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078551495806831: order confirmed",
+ "received": "Wed, 2 Dec 2026 01:46:51 +0000",
+ "text": "We're getting your order ready \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \nHi XXX,\nYour order 3078551495806831 is confirmed. Click below to track its progress and rest easy knowing you′ll receive updates every step of the way!\n.\n Track order\n BroadLink RM4 BestCon RM4C Mi...\n2-Pack\nx1\nOrder total\n฿462.60\n See order details\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\n See more items\n ",
+ "expect": {
+  "order_numbers": [
+   "3078551495806831"
+  ],
+  "status": "ordered",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

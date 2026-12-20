@@ -1,0 +1,18 @@
+{
+ "sender": "noreply@support.lazada.co.th",
+ "subject": "We have received your order No 1143394774896610",
+ "received": "Thu, 17 Dec 2026 15:32:34 +0800 (CST)",
+ "text": "Click to see more details\nTopup & Estore\nLazmall\nVouchers\nGlobal Collection\nThank you for your purchase!\nHi XXX,\nYour Order #1143394774896610 placed on December 17, 2026 at 14:32 via Credit or Debit Card has been confirmed.\nKindly verify your delivery address and contact information below, as delivery details cannot be changed after an order is placed.\nDelivery Details\nName:\nXXX \nAddress:\nXXX\nPhone:\nXXX\nEmail:\nXXX\nParcel 1\nSold by: โบนัส อิเล็คทรอนิกส์\nEstimated Delivery Dates: December 20 - December 21, 2026\n 60R190Q Mosfet (Price Per 1 Piece) N-Channel Power 20A 600V To-220 Available for Immediate Delivery in Thailand.\nTHB 75.00\nQuantity: 1\n Rs610 Diode Bridge Rectifiers (1 Piece Pack) Diode Bridge Rectifiers 6A 1000V Available for Immediate Delivery in Thailand.\nTHB 59.00\nQuantity: 1\n Slow Acting Fuse 5X20Mm T1A,T1.6A,T2A,T2.5A,T3.15A,T4A,T5A,T6.3A,T8A,T10A. Products Are Ready for Delivery in Thailand.\nTHB 60.00\nQuantity: 1\nSubtotal:\nTHB\n194.00\nShipping fee:\nTHB\n38.00\nDiscount:\nTHB\n56.70\nService fee:\nTHB\n0.00\nTotal (VAT included):\nTHB\n175.30\nShipping Option:\nSTANDARD\nPaid by:\nCredit or Debit Card\nDon't Forget to Buy These\n(จำนวน 5ชิ้น) คาปาซิเตอร์...\n฿26-25%\n฿35\nSHOP NOW!\n**แท้ศูนย์** แหวนรองน็อตถ...\n฿55 \nSHOP NOW!\n(ส่งฟรี) ข้าวไดโนเสาร์/นก...\n฿318-36%\n฿500\nSHOP NOW!\nGoogle Nest Hub 2nd gen -...\n฿5990-33%\n฿8990\nSHOP NOW!\nDogfin (ด็อกฟิน) กระดูกผู...\n฿35-30%\n฿50\nSHOP NOW!\nถั่วรวม 5 กษัตริย์ (King...\n฿169-50%\n฿338\nSHOP NOW!\nNote\nLazada will not be responsible for any harm, loss or damage caused during installation service (if any).\nFor further assistance, please check our Help Center or contact our Customer Service\nติดตามลาซาด้าผ่านโซเชียลมีเดีย\n ดาวน์โหลดแอป\n ศูนย์ช่วยเหลือ\n ติดต่อเรา\n ยกเลิกรับข่าวสาร\nห้องเลขที่ 2901 ชั้น 29 อาคารภิรัชทาวเวอร์ 689\nถนนสุขุมวิท แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพมหานคร 10110\nราคาและสต็อกสินค้าทั้งหมดมีไว้เพื่อจุดประสงค์ในการให้ข้อมูลเท่านั้นและจะไม่ถือเป็นข้อเสนอที่มีผลผูกพันตามกฎหมายโดยลาซาด้าหรือผู้ขาย ลาซาด้าไม่ได้รับรองหรือรับประกันใด ๆ เกี่ยวกับความถูกต้องของราคาและสต็อกสินค้า ซึ่งอาจมีการเปลี่ยนแปลงโดยไม่ต้องแจ้งให้ทราบล่วงหน้า สำหรับข้อมูลเพิ่มเติมโปรดดูข้อกำหนดและเงื่อนไขการขาย คลิกที่นี่.\nอีเมลฉบับนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ",
+ "expect": {
+  "order_numbers": [
+   "1143394774896610"
+  ],
+  "status": "ordered",
+  "tracking_numbers": [],
+  "items": [
+   "60R190Q Mosfet (Price Per 1 Piece) N-Cha",
+   "Rs610 Diode Bridge Rectifiers (1 Piece P",
+   "Slow Acting Fuse 5X20Mm T1A,T1.6A,T2A,T2"
+  ]
+ }
+}

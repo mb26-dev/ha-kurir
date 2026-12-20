@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Order 3078418831546831: collected by the carrier",
+ "received": "Fri, 4 Dec 2026 13:05:59 +0000",
+ "text": "Track shipping status inside \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Package in transit\nHi XXX,\nYour package, containing order 3078418831546831, has been collected by our shipping partner. Click below to track it for peace of mind.\n Track delivery\n .\n.\n Package details\n.\n Orange Pi Zero 3 4GB 2GB 1GB 1.5GB R...\n Bundle 7, 1GB RAM, CN\n x1\n.\n .\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\nDepending on your purchases, items from one or more orders may ship together. \n ",
+ "expect": {
+  "order_numbers": [
+   "3078418831546831"
+  ],
+  "status": "shipped",
+  "tracking_numbers": [],
+  "items": []
+ }
+}

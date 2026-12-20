@@ -1,0 +1,14 @@
+{
+ "sender": "transaction@notice.aliexpress.com",
+ "subject": "Package 864983759791 has an update",
+ "received": "Fri, 4 Dec 2026 15:40:19 +0000",
+ "text": "Latest status from departure country \n ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ ‌ \n Update from departure country\nHi XXX,\nYour package 864983759791 has a delivery update from the departure country/region. Check the latest status here.\n Track packages\n .\n.\n Package details\n.\n Orange Pi Zero 3 4GB 2GB 1GB 1.5GB R...\n Bundle 7, 1GB RAM, CN\n x1\n.\n .\n.\nShip to\nXXX\nXXX\nXXX\n .\n.\n ",
+ "expect": {
+  "order_numbers": [],
+  "status": "in_transit",
+  "tracking_numbers": [
+   "864983759791"
+  ],
+  "items": []
+ }
+}
