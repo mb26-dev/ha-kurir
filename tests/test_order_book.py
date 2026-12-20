@@ -131,3 +131,19 @@ class ItemRenameTest(unittest.TestCase):
         book.apply(upd(state="shipped", items=[OrderItem(name="ถุงเท้า", name_original="ถุงเท้า")]), T1)
         order = book.orders["lazada:1134287220096610"]
         self.assertEqual([i.name for i in order.items], ["Ankle socks"])
+
+
+class ImportedItemsTest(unittest.TestCase):
+    def test_shop_items_replace_imported_names(self):
+        book = OrderBook()
+        book.apply(upd(state="in_transit", source="import", items=[OrderItem(name="Slow fuse", name_original="Slow fuse")]), T0)
+        book.apply(upd(state="in_transit", source="mail", items=[OrderItem(name="Slow Acting Fuse 5X20Mm T2A", name_original="Slow Acting Fuse 5X20Mm T2A"),
+                                                                 OrderItem(name="Rs610 Diode Bridge", name_original="Rs610 Diode Bridge")]), T1)
+        order = book.orders["lazada:1134287220096610"]
+        self.assertEqual([i.name for i in order.items], ["Slow Acting Fuse 5X20Mm T2A", "Rs610 Diode Bridge"])
+
+    def test_imported_names_stay_without_shop_items(self):
+        book = OrderBook()
+        book.apply(upd(state="in_transit", source="import", items=[OrderItem(name="Slow fuse")]), T0)
+        book.apply(upd(state="delivered", source="mail"), T1)
+        self.assertEqual([i.name for i in book.orders["lazada:1134287220096610"].items], ["Slow fuse"])

@@ -256,6 +256,9 @@ class OrderBook:
     def _merge(self, order: Order, update: OrderUpdate, when: str) -> None:
         if update.placed_at and not order.placed_at:
             order.placed_at = update.placed_at
+        if update.items and update.source in SHOP_SOURCES - {"import"} and order.sources == ["import"]:
+            # Names typed into another tracker give way to the shop's own item list.
+            order.items = []
         for item in update.items:
             if not item.name:
                 continue
