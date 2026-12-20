@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b4";
+const KURIR_CARD_VERSION = "1.0.0b5";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -656,15 +656,18 @@ class KurirCard extends HTMLElement {
       [n(["out_for_delivery", "failed_attempt"]), KURIR_LOOK.out_for_delivery.c, O.pipe[2]],
       [today.length, KURIR_LOOK.delivered.c, O.pipe[3]],
     ];
-    // Pipeline stepper: track with one node per stage, big number, small label.
+    // Pipeline: one segmented track (one segment per stage), number and label under each segment.
     const kinds = ["ordered", "transit", "delivery", "done"];
     const labels = [O.pipe[0], O.pipe[1], O.pipe[2], O.today];
-    const bar = pipe
-      .map((p, i) => {
-        const lines = (i > 0 ? `<span class="kp-line kp-line--left"></span>` : "") + (i < 3 ? `<span class="kp-line kp-line--right"></span>` : "");
-        return `<div class="kp-stage kp-stage--${kinds[i]}${p[0] ? "" : " kp-stage--zero"}"><div class="kp-track">${lines}<span class="kp-node"></span></div><span class="kp-value">${p[0]}</span><span class="kp-label">${kurirEsc(labels[i])}</span></div>`;
-      })
+    const zero = (p) => (p[0] ? "" : " kp-seg--zero");
+    const track = pipe.map((p, i) => `<div class="kp-seg kp-seg--${kinds[i]}${zero(p)}"></div>`).join("");
+    const meta = pipe
+      .map(
+        (p, i) =>
+          `<div class="kp-stage kp-stage--${kinds[i]}${p[0] ? "" : " kp-stage--zero"}"><div class="kp-count-row"><span class="kp-dot"></span><span class="kp-value">${p[0]}</span></div><span class="kp-label">${kurirEsc(labels[i])}</span></div>`
+      )
       .join("");
+    const bar = `<div class="kp-track">${track}</div><div class="kp-meta">${meta}</div>`;
     const rank = (o) => (o.state === "failed_attempt" ? 0 : o.state === "out_for_delivery" ? 1 : o.stuck ? 2 : 3);
     const focus = open
       .filter((o) => o.state === "failed_attempt" || o.state === "out_for_delivery" || o.stuck)
@@ -703,28 +706,24 @@ class KurirCard extends HTMLElement {
         .head.k { margin-bottom: 10px; }
         .kopen { margin-left:auto; font-size:13px; font-weight:800; color: var(--primary-text-color); white-space:nowrap; }
         .kopen span { font-weight:600; color: var(--secondary-text-color); font-size:11px; }
-        .kp-pipeline { display:grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; align-items:start; width:100%; padding:10px 6px 8px; background: rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.075); border-radius:12px; font-family: inherit; box-sizing:border-box; }
-        .kp-stage { display:block; position:relative; text-align:center; min-width:0; }
-        .kp-stage--ordered { --kp-color: var(--kc-ordered); }
-        .kp-stage--transit { --kp-color: var(--kc-transit); }
-        .kp-stage--delivery { --kp-color: var(--kc-delivery); }
-        .kp-stage--done { --kp-color: var(--kc-done); }
-        .kp-track { position:relative; width:100%; height:12px; margin-bottom:6px; }
-        .kp-line { position:absolute; top:5px; height:1.5px; background: rgba(255,255,255,0.12); z-index:1; }
-        .kp-line--left { left:0; width:50%; }
-        .kp-line--right { left:50%; width:50%; }
-        .kp-stage--ordered .kp-line--right { background: linear-gradient(90deg, color-mix(in srgb, var(--kc-ordered) 48%, transparent), color-mix(in srgb, var(--kc-transit) 38%, transparent)); }
-        .kp-stage--transit .kp-line--left { background: color-mix(in srgb, var(--kc-transit) 38%, transparent); }
-        .kp-stage--transit .kp-line--right { background: linear-gradient(90deg, color-mix(in srgb, var(--kc-transit) 48%, transparent), color-mix(in srgb, var(--kc-delivery) 38%, transparent)); }
-        .kp-stage--delivery .kp-line--left { background: color-mix(in srgb, var(--kc-delivery) 38%, transparent); }
-        .kp-stage--delivery .kp-line--right { background: linear-gradient(90deg, color-mix(in srgb, var(--kc-delivery) 28%, transparent), rgba(255,255,255,0.08)); }
-        .kp-stage--done .kp-line--left { background: rgba(255,255,255,0.08); }
-        .kp-node { position:absolute; top:2px; left:50%; margin-left:-4px; width:8px; height:8px; border-radius:50%; background: var(--kp-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kp-color) 18%, transparent), 0 0 8px color-mix(in srgb, var(--kp-color) 42%, transparent); z-index:2; box-sizing:border-box; }
-        .kp-stage--zero .kp-node { background:#1c1c1c; border:1.5px solid color-mix(in srgb, var(--kp-color) 40%, transparent); box-shadow:none; }
-        .kp-value { display:block; font-size:19px; font-weight:600; line-height:1.1; letter-spacing:-0.02em; font-variant-numeric: tabular-nums; color:#f4f4f5; margin-bottom:3px; }
+        .kp-pipeline { width:100%; padding: clamp(8px, 1.8cqw, 11px) clamp(8px, 1.8cqw, 12px) clamp(7px, 1.5cqw, 9px); background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; font-family: inherit; box-sizing:border-box; container-type: inline-size; }
+        .kp-track { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 0.9cqw, 7px); width:100%; padding: clamp(3px, 0.5cqw, 4px); background: rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.07); border-radius:999px; margin-bottom: clamp(6px, 1.4cqw, 9px); box-sizing:border-box; }
+        .kp-seg { height: clamp(12px, 2.4cqw, 18px); border-radius:999px; box-sizing:border-box; background: linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 55%), var(--kp-c); box-shadow: 0 0 10px color-mix(in srgb, var(--kp-c) 38%, transparent); }
+        .kp-seg--ordered, .kp-stage--ordered { --kp-c: var(--kc-ordered); }
+        .kp-seg--transit, .kp-stage--transit { --kp-c: var(--kc-transit); }
+        .kp-seg--delivery, .kp-stage--delivery { --kp-c: var(--kc-delivery); }
+        .kp-seg--done, .kp-stage--done { --kp-c: var(--kc-done); }
+        .kp-seg--zero { background: rgba(255,255,255,0.055); border:1px dashed rgba(255,255,255,0.16); box-shadow:none; }
+        .kp-meta { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 0.9cqw, 7px); width:100%; }
+        .kp-stage { display:flex; flex-direction:column; align-items:center; text-align:center; min-width:0; }
+        .kp-count-row { display:inline-flex; align-items:center; justify-content:center; gap:5px; margin-bottom:2px; }
+        .kp-dot { display:inline-block; width: clamp(7px, 1.3cqw, 9px); height: clamp(7px, 1.3cqw, 9px); border-radius:50%; background: var(--kp-c); flex-shrink:0; box-sizing:border-box; }
+        .kp-stage--zero .kp-dot { background: transparent; border:1.5px solid color-mix(in srgb, var(--kp-c) 45%, transparent); }
+        .kp-value { font-size: clamp(16px, 3.2cqw, 22px); font-weight:700; line-height:1.1; letter-spacing:-0.02em; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--kp-c) 24%, #ffffff); }
         .kp-stage--zero .kp-value { color: rgba(255,255,255,0.28); }
-        .kp-label { display:block; font-size:10px; font-weight:500; line-height:1.15; letter-spacing:0.01em; color: rgba(255,255,255,0.62); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .kp-stage--zero .kp-label { color: rgba(255,255,255,0.28); }
+        .kp-label { font-size: clamp(9.5px, 1.8cqw, 12px); font-weight:500; line-height:1.2; color: rgba(255,255,255,0.72); white-space:normal; overflow-wrap:break-word; word-break:break-word; max-width:100%; }
+        .kp-stage--zero .kp-label { color: rgba(255,255,255,0.30); }
+        @container (max-width: 380px) { .kp-pipeline { padding: 8px 7px 7px; } .kp-label { font-size:9.5px; line-height:1.15; } }
         .ktitle { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color: var(--secondary-text-color); margin:12px 0 4px; }
         .frow { display:grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items:center; gap:8px; padding:5px 8px; margin-top:4px; border-radius:10px; background: color-mix(in srgb, var(--fc) 10%, transparent); border:1px solid color-mix(in srgb, var(--fc) 35%, transparent); }
         .frow img.fdi { width:22px; height:22px; } .frow ha-icon { --mdc-icon-size:16px; color: var(--fc); }
