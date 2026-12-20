@@ -17,37 +17,143 @@
           "etrackings_api_key": "eTrackings API key (optional)",
           "etrackings_key_secret": "eTrackings key secret (optional)"
         }
+      },
+      "mailbox": {
+        "title": "Mailbox",
+        "description": "IMAP access to the mailbox that receives your shop mails. For Gmail use imap.gmail.com and an app password (Google account → Security → App passwords). When you edit a mailbox, leave the password empty to keep it.",
+        "data": {
+          "host": "IMAP server",
+          "port": "Port",
+          "user": "E-mail address / user",
+          "password": "Password or app password"
+        }
+      },
+      "folders": {
+        "title": "Folders",
+        "description": "Folders of {mailbox} that hold the shop mails. Pick as many as you use, for example one per shop.",
+        "data": {
+          "folders": "Folders"
+        }
+      },
+      "bootstrap": {
+        "title": "First run",
+        "description": "Should Kurir read the shop mails of the last 30 days, or only mails that arrive from now on?",
+        "data": {
+          "bootstrap": "Start with"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mailbox login failed",
+        "description": "Kurir could not log in to a mailbox. Enter the new password or app password.",
+        "data": {
+          "mailbox": "Mailbox",
+          "password": "Password or app password"
+        }
+      },
+      "mail_choice": {
+        "title": "Shop mails",
+        "description": "Kurir reads the order, shipping and delivery mails of Lazada, Shopee and AliExpress and tracks every order by itself. Mailboxes added: {count}.",
+        "menu_options": {
+          "mailbox": "Add a mailbox",
+          "finish": "Finish"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Enter both the eTrackings API key and the key secret, or leave both empty."
+      "etrackings_incomplete": "Enter both the eTrackings API key and the key secret, or leave both empty.",
+      "invalid_auth": "Login failed. Check the user and password (Gmail needs an app password).",
+      "cannot_connect": "Cannot reach the mail server. Check the server name and port.",
+      "no_folder": "Pick at least one folder."
     },
     "abort": {
       "single_instance_allowed": "Kurir is already set up.",
-      "reconfigure_successful": "Kurir was reconfigured."
+      "reconfigure_successful": "Kurir was reconfigured.",
+      "reauth_successful": "The mailbox works again."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Kurir options",
+        "menu_options": {
+          "general": "General",
+          "mailboxes": "Shop mailboxes",
+          "notifications": "Notifications",
+          "ai": "Item names (AI)"
+        }
+      },
+      "general": {
+        "title": "General",
         "data": {
           "etrackings_api_key": "eTrackings API key (optional)",
           "etrackings_key_secret": "eTrackings key secret (optional)",
           "scan_interval": "Update interval",
           "keep_delivered_days": "Keep delivered parcels for (days, 0 = keep until removed)",
           "etrackings_monthly_limit": "Maximum eTrackings requests per quota period",
-          "etrackings_reset_day": "Day of the month your eTrackings quota renews"
+          "etrackings_reset_day": "Day of the month your eTrackings quota renews",
+          "stuck_lazada": "Lazada: report an order as stuck after (days)",
+          "stuck_shopee": "Shopee: report an order as stuck after (days)",
+          "stuck_aliexpress": "AliExpress: report an order as stuck after (days)"
         },
         "data_description": {
           "etrackings_monthly_limit": "Kurir stops using eTrackings at this number. Keep it a little below your plan (free plan: 50) if you use the key elsewhere too.",
           "etrackings_reset_day": "eTrackings renews the quota on the day your account was created, not on the 1st. The renewal date is shown on etrackings.com next to your usage."
         },
         "description": "Optional free eTrackings key (etrackings.com → Settings → API Keys): adds J&T, Kerry, Thailand Post and others, and is the fallback when Flash Express blocks automated requests."
+      },
+      "mailboxes": {
+        "title": "Shop mailboxes",
+        "description": "Pick a mailbox to change it, or + to add one.",
+        "data": {
+          "mailbox": "Mailbox",
+          "remove": "Remove the picked mailbox"
+        }
+      },
+      "mailbox": {
+        "title": "Mailbox",
+        "description": "IMAP access to the mailbox that receives your shop mails. For Gmail use imap.gmail.com and an app password (Google account → Security → App passwords). When you edit a mailbox, leave the password empty to keep it.",
+        "data": {
+          "host": "IMAP server",
+          "port": "Port",
+          "user": "E-mail address / user",
+          "password": "Password or app password"
+        }
+      },
+      "folders": {
+        "title": "Folders",
+        "description": "Folders of {mailbox} that hold the shop mails. Pick as many as you use, for example one per shop.",
+        "data": {
+          "folders": "Folders"
+        }
+      },
+      "bootstrap": {
+        "title": "First run",
+        "description": "Should Kurir read the shop mails of the last 30 days, or only mails that arrive from now on?",
+        "data": {
+          "bootstrap": "Start with"
+        }
+      },
+      "notifications": {
+        "title": "Notifications",
+        "description": "Where and when Kurir sends a message about your orders.",
+        "data": {
+          "notify_targets": "Send to",
+          "notify_events": "Send when"
+        }
+      },
+      "ai": {
+        "title": "Item names (AI)",
+        "description": "Optional: an AI task entity shortens and translates item names. It is never used for order status or numbers.",
+        "data": {
+          "ai_task_entity": "AI task entity"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Enter both the eTrackings API key and the key secret, or leave both empty."
+      "etrackings_incomplete": "Enter both the eTrackings API key and the key secret, or leave both empty.",
+      "invalid_auth": "Login failed. Check the user and password (Gmail needs an app password).",
+      "cannot_connect": "Cannot reach the mail server. Check the server name and port.",
+      "no_folder": "Pick at least one folder."
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir cannot read the mailbox {mailbox}",
       "description": "The last three checks of {mailbox} failed: {error}. No mail was marked, so nothing is lost. Check the server, password and folders in the Kurir options."
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "The mails of the last 30 days",
+        "new_only": "Only new mails"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "Out for delivery",
+        "failed_attempt": "Delivery failed",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled",
+        "stuck": "Stuck",
+        "source_failed": "A mailbox or the companion app stopped working"
+      }
     }
   }
 }

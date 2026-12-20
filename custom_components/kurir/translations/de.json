@@ -17,37 +17,143 @@
           "etrackings_api_key": "eTrackings API-Schlüssel (optional)",
           "etrackings_key_secret": "eTrackings Schlüssel-Secret (optional)"
         }
+      },
+      "mailbox": {
+        "title": "Postfach",
+        "description": "IMAP-Zugang zum Postfach, in dem deine Shop-Mails ankommen. Für Gmail imap.gmail.com und ein App-Passwort (Google-Konto → Sicherheit → App-Passwörter). Beim Bearbeiten das Passwort leer lassen, um es zu behalten.",
+        "data": {
+          "host": "IMAP-Server",
+          "port": "Port",
+          "user": "E-Mail-Adresse / Benutzer",
+          "password": "Passwort oder App-Passwort"
+        }
+      },
+      "folders": {
+        "title": "Ordner",
+        "description": "Ordner von {mailbox}, in denen die Shop-Mails liegen. Wähle so viele, wie du nutzt, zum Beispiel einen pro Shop.",
+        "data": {
+          "folders": "Ordner"
+        }
+      },
+      "bootstrap": {
+        "title": "Erster Lauf",
+        "description": "Soll Kurir die Shop-Mails der letzten 30 Tage lesen oder nur Mails, die ab jetzt ankommen?",
+        "data": {
+          "bootstrap": "Beginnen mit"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Anmeldung am Postfach fehlgeschlagen",
+        "description": "Kurir konnte sich an einem Postfach nicht anmelden. Gib das neue Passwort oder App-Passwort ein.",
+        "data": {
+          "mailbox": "Postfach",
+          "password": "Passwort oder App-Passwort"
+        }
+      },
+      "mail_choice": {
+        "title": "Shop-Mails",
+        "description": "Kurir liest die Bestell-, Versand- und Zustellmails von Lazada, Shopee und AliExpress und verfolgt jede Bestellung selbst. Hinzugefügte Postfächer: {count}.",
+        "menu_options": {
+          "mailbox": "Postfach hinzufügen",
+          "finish": "Fertig"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Gib den eTrackings API-Schlüssel und das Secret beide ein oder lass beide leer."
+      "etrackings_incomplete": "Gib den eTrackings API-Schlüssel und das Secret beide ein oder lass beide leer.",
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzer und Passwort (Gmail braucht ein App-Passwort).",
+      "cannot_connect": "Der Mailserver ist nicht erreichbar. Prüfe Servername und Port.",
+      "no_folder": "Wähle mindestens einen Ordner."
     },
     "abort": {
       "single_instance_allowed": "Kurir ist bereits eingerichtet.",
-      "reconfigure_successful": "Kurir wurde neu konfiguriert."
+      "reconfigure_successful": "Kurir wurde neu konfiguriert.",
+      "reauth_successful": "Das Postfach funktioniert wieder."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Kurir Optionen",
+        "title": "Kurir-Optionen",
+        "menu_options": {
+          "general": "Allgemein",
+          "mailboxes": "Shop-Postfächer",
+          "notifications": "Benachrichtigungen",
+          "ai": "Artikelnamen (KI)"
+        }
+      },
+      "general": {
+        "title": "Allgemein",
         "data": {
           "etrackings_api_key": "eTrackings API-Schlüssel (optional)",
           "etrackings_key_secret": "eTrackings Schlüssel-Secret (optional)",
           "scan_interval": "Aktualisierungsintervall",
           "keep_delivered_days": "Zugestellte Pakete behalten (Tage, 0 = bis zum Entfernen)",
           "etrackings_monthly_limit": "Maximale eTrackings-Abfragen pro Kontingentzeitraum",
-          "etrackings_reset_day": "Tag im Monat, an dem dein eTrackings-Kontingent erneuert wird"
+          "etrackings_reset_day": "Tag im Monat, an dem dein eTrackings-Kontingent erneuert wird",
+          "stuck_lazada": "Lazada: Bestellung als hängend melden nach (Tagen)",
+          "stuck_shopee": "Shopee: Bestellung als hängend melden nach (Tagen)",
+          "stuck_aliexpress": "AliExpress: Bestellung als hängend melden nach (Tagen)"
         },
         "data_description": {
           "etrackings_monthly_limit": "Bei dieser Zahl nutzt Kurir eTrackings nicht mehr. Bleib etwas unter deinem Tarif (kostenlos: 50), wenn du den Schlüssel auch anderswo nutzt.",
           "etrackings_reset_day": "eTrackings erneuert das Kontingent am Tag der Kontoerstellung, nicht am 1. Das Datum steht auf etrackings.com neben deinem Verbrauch."
         },
         "description": "Optionaler kostenloser eTrackings-Schlüssel (etrackings.com → Settings → API Keys): ergänzt J&T, Kerry, Thailand Post und weitere und ist der Ausweichweg, wenn Flash Express automatische Abfragen blockiert."
+      },
+      "mailboxes": {
+        "title": "Shop-Postfächer",
+        "description": "Wähle ein Postfach zum Ändern oder + zum Hinzufügen.",
+        "data": {
+          "mailbox": "Postfach",
+          "remove": "Gewähltes Postfach entfernen"
+        }
+      },
+      "mailbox": {
+        "title": "Postfach",
+        "description": "IMAP-Zugang zum Postfach, in dem deine Shop-Mails ankommen. Für Gmail imap.gmail.com und ein App-Passwort (Google-Konto → Sicherheit → App-Passwörter). Beim Bearbeiten das Passwort leer lassen, um es zu behalten.",
+        "data": {
+          "host": "IMAP-Server",
+          "port": "Port",
+          "user": "E-Mail-Adresse / Benutzer",
+          "password": "Passwort oder App-Passwort"
+        }
+      },
+      "folders": {
+        "title": "Ordner",
+        "description": "Ordner von {mailbox}, in denen die Shop-Mails liegen. Wähle so viele, wie du nutzt, zum Beispiel einen pro Shop.",
+        "data": {
+          "folders": "Ordner"
+        }
+      },
+      "bootstrap": {
+        "title": "Erster Lauf",
+        "description": "Soll Kurir die Shop-Mails der letzten 30 Tage lesen oder nur Mails, die ab jetzt ankommen?",
+        "data": {
+          "bootstrap": "Beginnen mit"
+        }
+      },
+      "notifications": {
+        "title": "Benachrichtigungen",
+        "description": "Wohin und wann Kurir eine Nachricht zu deinen Bestellungen schickt.",
+        "data": {
+          "notify_targets": "Senden an",
+          "notify_events": "Senden bei"
+        }
+      },
+      "ai": {
+        "title": "Artikelnamen (KI)",
+        "description": "Optional: Eine KI-Aufgaben-Entität kürzt und übersetzt Artikelnamen. Sie wird nie für Bestellstatus oder Nummern verwendet.",
+        "data": {
+          "ai_task_entity": "KI-Aufgaben-Entität"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Gib den eTrackings API-Schlüssel und das Secret beide ein oder lass beide leer."
+      "etrackings_incomplete": "Gib den eTrackings API-Schlüssel und das Secret beide ein oder lass beide leer.",
+      "invalid_auth": "Anmeldung fehlgeschlagen. Prüfe Benutzer und Passwort (Gmail braucht ein App-Passwort).",
+      "cannot_connect": "Der Mailserver ist nicht erreichbar. Prüfe Servername und Port.",
+      "no_folder": "Wähle mindestens einen Ordner."
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir kann das Postfach {mailbox} nicht lesen",
       "description": "Die letzten drei Abrufe von {mailbox} sind fehlgeschlagen: {error}. Es wurde keine Mail markiert, es geht also nichts verloren. Prüfe Server, Passwort und Ordner in den Kurir-Optionen."
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "Die Mails der letzten 30 Tage",
+        "new_only": "Nur neue Mails"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "In Zustellung",
+        "failed_attempt": "Zustellung fehlgeschlagen",
+        "delivered": "Zugestellt",
+        "cancelled": "Storniert",
+        "stuck": "Hängt",
+        "source_failed": "Ein Postfach oder die Companion-App funktioniert nicht mehr"
+      }
     }
   }
 }

@@ -17,37 +17,143 @@
           "etrackings_api_key": "Khóa API eTrackings (tùy chọn)",
           "etrackings_key_secret": "Key secret eTrackings (tùy chọn)"
         }
+      },
+      "mailbox": {
+        "title": "Hộp thư",
+        "description": "Truy cập IMAP vào hộp thư nhận thư từ cửa hàng. Với Gmail dùng imap.gmail.com và mật khẩu ứng dụng (Tài khoản Google → Bảo mật → Mật khẩu ứng dụng). Khi chỉnh sửa, để trống mật khẩu để giữ nguyên.",
+        "data": {
+          "host": "Máy chủ IMAP",
+          "port": "Cổng",
+          "user": "Địa chỉ email / người dùng",
+          "password": "Mật khẩu hoặc mật khẩu ứng dụng"
+        }
+      },
+      "folders": {
+        "title": "Thư mục",
+        "description": "Các thư mục của {mailbox} chứa thư từ cửa hàng. Chọn bao nhiêu tùy bạn dùng, ví dụ mỗi cửa hàng một thư mục.",
+        "data": {
+          "folders": "Thư mục"
+        }
+      },
+      "bootstrap": {
+        "title": "Lần chạy đầu",
+        "description": "Kurir nên đọc thư cửa hàng của 30 ngày qua, hay chỉ những thư đến từ bây giờ?",
+        "data": {
+          "bootstrap": "Bắt đầu với"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Đăng nhập hộp thư thất bại",
+        "description": "Kurir không đăng nhập được vào một hộp thư. Hãy nhập mật khẩu hoặc mật khẩu ứng dụng mới.",
+        "data": {
+          "mailbox": "Hộp thư",
+          "password": "Mật khẩu hoặc mật khẩu ứng dụng"
+        }
+      },
+      "mail_choice": {
+        "title": "Thư từ cửa hàng",
+        "description": "Kurir đọc thư đặt hàng, giao vận và nhận hàng của Lazada, Shopee và AliExpress rồi tự theo dõi từng đơn hàng. Hộp thư đã thêm: {count}.",
+        "menu_options": {
+          "mailbox": "Thêm hộp thư",
+          "finish": "Hoàn tất"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Nhập cả khóa API và key secret của eTrackings, hoặc để trống cả hai."
+      "etrackings_incomplete": "Nhập cả khóa API và key secret của eTrackings, hoặc để trống cả hai.",
+      "invalid_auth": "Đăng nhập thất bại. Kiểm tra người dùng và mật khẩu (Gmail cần mật khẩu ứng dụng).",
+      "cannot_connect": "Không kết nối được máy chủ thư. Kiểm tra tên máy chủ và cổng.",
+      "no_folder": "Hãy chọn ít nhất một thư mục."
     },
     "abort": {
       "single_instance_allowed": "Kurir đã được thiết lập.",
-      "reconfigure_successful": "Kurir đã được cấu hình lại."
+      "reconfigure_successful": "Kurir đã được cấu hình lại.",
+      "reauth_successful": "Hộp thư đã hoạt động trở lại."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Tùy chọn Kurir",
+        "menu_options": {
+          "general": "Chung",
+          "mailboxes": "Hộp thư cửa hàng",
+          "notifications": "Thông báo",
+          "ai": "Tên sản phẩm (AI)"
+        }
+      },
+      "general": {
+        "title": "Chung",
         "data": {
           "etrackings_api_key": "Khóa API eTrackings (tùy chọn)",
           "etrackings_key_secret": "Key secret eTrackings (tùy chọn)",
           "scan_interval": "Chu kỳ cập nhật",
           "keep_delivered_days": "Giữ bưu kiện đã giao (ngày, 0 = giữ đến khi xóa)",
           "etrackings_monthly_limit": "Số truy vấn eTrackings tối đa mỗi kỳ hạn mức",
-          "etrackings_reset_day": "Ngày trong tháng hạn mức eTrackings được làm mới"
+          "etrackings_reset_day": "Ngày trong tháng hạn mức eTrackings được làm mới",
+          "stuck_lazada": "Lazada: báo đơn bị kẹt sau (ngày)",
+          "stuck_shopee": "Shopee: báo đơn bị kẹt sau (ngày)",
+          "stuck_aliexpress": "AliExpress: báo đơn bị kẹt sau (ngày)"
         },
         "data_description": {
           "etrackings_monthly_limit": "Kurir ngừng dùng eTrackings khi đạt số này. Hãy đặt thấp hơn gói của bạn một chút (gói miễn phí: 50) nếu bạn dùng khóa ở nơi khác.",
           "etrackings_reset_day": "eTrackings làm mới hạn mức vào ngày tạo tài khoản, không phải ngày 1. Ngày làm mới hiển thị trên etrackings.com cạnh mức sử dụng của bạn."
         },
         "description": "Khóa eTrackings miễn phí (tùy chọn) (etrackings.com → Settings → API Keys): bổ sung J&T, Kerry, Thailand Post và các hãng khác, và là phương án dự phòng khi Flash Express chặn truy vấn tự động."
+      },
+      "mailboxes": {
+        "title": "Hộp thư cửa hàng",
+        "description": "Chọn một hộp thư để thay đổi, hoặc + để thêm.",
+        "data": {
+          "mailbox": "Hộp thư",
+          "remove": "Xóa hộp thư đã chọn"
+        }
+      },
+      "mailbox": {
+        "title": "Hộp thư",
+        "description": "Truy cập IMAP vào hộp thư nhận thư từ cửa hàng. Với Gmail dùng imap.gmail.com và mật khẩu ứng dụng (Tài khoản Google → Bảo mật → Mật khẩu ứng dụng). Khi chỉnh sửa, để trống mật khẩu để giữ nguyên.",
+        "data": {
+          "host": "Máy chủ IMAP",
+          "port": "Cổng",
+          "user": "Địa chỉ email / người dùng",
+          "password": "Mật khẩu hoặc mật khẩu ứng dụng"
+        }
+      },
+      "folders": {
+        "title": "Thư mục",
+        "description": "Các thư mục của {mailbox} chứa thư từ cửa hàng. Chọn bao nhiêu tùy bạn dùng, ví dụ mỗi cửa hàng một thư mục.",
+        "data": {
+          "folders": "Thư mục"
+        }
+      },
+      "bootstrap": {
+        "title": "Lần chạy đầu",
+        "description": "Kurir nên đọc thư cửa hàng của 30 ngày qua, hay chỉ những thư đến từ bây giờ?",
+        "data": {
+          "bootstrap": "Bắt đầu với"
+        }
+      },
+      "notifications": {
+        "title": "Thông báo",
+        "description": "Kurir gửi tin nhắn về đơn hàng của bạn đến đâu và khi nào.",
+        "data": {
+          "notify_targets": "Gửi đến",
+          "notify_events": "Gửi khi"
+        }
+      },
+      "ai": {
+        "title": "Tên sản phẩm (AI)",
+        "description": "Tùy chọn: thực thể tác vụ AI rút gọn và dịch tên sản phẩm. Không bao giờ dùng cho trạng thái hay số đơn hàng.",
+        "data": {
+          "ai_task_entity": "Thực thể tác vụ AI"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Nhập cả khóa API và key secret của eTrackings, hoặc để trống cả hai."
+      "etrackings_incomplete": "Nhập cả khóa API và key secret của eTrackings, hoặc để trống cả hai.",
+      "invalid_auth": "Đăng nhập thất bại. Kiểm tra người dùng và mật khẩu (Gmail cần mật khẩu ứng dụng).",
+      "cannot_connect": "Không kết nối được máy chủ thư. Kiểm tra tên máy chủ và cổng.",
+      "no_folder": "Hãy chọn ít nhất một thư mục."
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir không đọc được hộp thư {mailbox}",
       "description": "Ba lần kiểm tra gần nhất của {mailbox} đều thất bại: {error}. Chưa có thư nào bị đánh dấu nên không mất gì. Hãy kiểm tra máy chủ, mật khẩu và thư mục trong tùy chọn Kurir."
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "Thư của 30 ngày qua",
+        "new_only": "Chỉ thư mới"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "Đang giao",
+        "failed_attempt": "Giao thất bại",
+        "delivered": "Đã giao",
+        "cancelled": "Đã hủy",
+        "stuck": "Bị kẹt",
+        "source_failed": "Hộp thư hoặc ứng dụng đồng hành ngừng hoạt động"
+      }
     }
   }
 }

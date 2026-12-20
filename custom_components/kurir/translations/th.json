@@ -17,37 +17,143 @@
           "etrackings_api_key": "API key ของ eTrackings (ไม่บังคับ)",
           "etrackings_key_secret": "Key secret ของ eTrackings (ไม่บังคับ)"
         }
+      },
+      "mailbox": {
+        "title": "กล่องจดหมาย",
+        "description": "การเข้าถึง IMAP ของกล่องจดหมายที่รับอีเมลจากร้านค้า สำหรับ Gmail ใช้ imap.gmail.com และรหัสผ่านสำหรับแอป (บัญชี Google → ความปลอดภัย → รหัสผ่านสำหรับแอป) เมื่อแก้ไข ให้เว้นรหัสผ่านว่างไว้เพื่อใช้รหัสเดิม",
+        "data": {
+          "host": "เซิร์ฟเวอร์ IMAP",
+          "port": "พอร์ต",
+          "user": "อีเมล / ชื่อผู้ใช้",
+          "password": "รหัสผ่านหรือรหัสผ่านสำหรับแอป"
+        }
+      },
+      "folders": {
+        "title": "โฟลเดอร์",
+        "description": "โฟลเดอร์ของ {mailbox} ที่เก็บอีเมลจากร้านค้า เลือกได้หลายโฟลเดอร์ เช่น หนึ่งโฟลเดอร์ต่อร้าน",
+        "data": {
+          "folders": "โฟลเดอร์"
+        }
+      },
+      "bootstrap": {
+        "title": "การเริ่มต้นครั้งแรก",
+        "description": "ให้ Kurir อ่านอีเมลจากร้านค้าย้อนหลัง 30 วัน หรือเฉพาะอีเมลที่เข้ามาหลังจากนี้?",
+        "data": {
+          "bootstrap": "เริ่มจาก"
+        }
+      },
+      "reauth_confirm": {
+        "title": "เข้าสู่ระบบกล่องจดหมายไม่สำเร็จ",
+        "description": "Kurir เข้าสู่ระบบกล่องจดหมายไม่ได้ โปรดใส่รหัสผ่านหรือรหัสผ่านสำหรับแอปใหม่",
+        "data": {
+          "mailbox": "กล่องจดหมาย",
+          "password": "รหัสผ่านหรือรหัสผ่านสำหรับแอป"
+        }
+      },
+      "mail_choice": {
+        "title": "อีเมลจากร้านค้า",
+        "description": "Kurir อ่านอีเมลยืนยันคำสั่งซื้อ การจัดส่ง และการส่งถึงจาก Lazada, Shopee และ AliExpress แล้วติดตามทุกคำสั่งซื้อให้เอง กล่องจดหมายที่เพิ่มแล้ว: {count}",
+        "menu_options": {
+          "mailbox": "เพิ่มกล่องจดหมาย",
+          "finish": "เสร็จสิ้น"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "กรอกทั้ง API key และ key secret ของ eTrackings หรือเว้นว่างทั้งคู่"
+      "etrackings_incomplete": "กรอกทั้ง API key และ key secret ของ eTrackings หรือเว้นว่างทั้งคู่",
+      "invalid_auth": "เข้าสู่ระบบไม่สำเร็จ โปรดตรวจสอบชื่อผู้ใช้และรหัสผ่าน (Gmail ต้องใช้รหัสผ่านสำหรับแอป)",
+      "cannot_connect": "เชื่อมต่อเซิร์ฟเวอร์อีเมลไม่ได้ โปรดตรวจสอบชื่อเซิร์ฟเวอร์และพอร์ต",
+      "no_folder": "โปรดเลือกอย่างน้อยหนึ่งโฟลเดอร์"
     },
     "abort": {
       "single_instance_allowed": "ตั้งค่า Kurir ไว้แล้ว",
-      "reconfigure_successful": "ตั้งค่า Kurir ใหม่เรียบร้อยแล้ว"
+      "reconfigure_successful": "ตั้งค่า Kurir ใหม่เรียบร้อยแล้ว",
+      "reauth_successful": "กล่องจดหมายใช้งานได้อีกครั้ง"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "ตัวเลือก Kurir",
+        "menu_options": {
+          "general": "ทั่วไป",
+          "mailboxes": "กล่องจดหมายร้านค้า",
+          "notifications": "การแจ้งเตือน",
+          "ai": "ชื่อสินค้า (AI)"
+        }
+      },
+      "general": {
+        "title": "ทั่วไป",
         "data": {
           "etrackings_api_key": "API key ของ eTrackings (ไม่บังคับ)",
           "etrackings_key_secret": "Key secret ของ eTrackings (ไม่บังคับ)",
           "scan_interval": "ช่วงเวลาอัปเดต",
           "keep_delivered_days": "เก็บพัสดุที่จัดส่งแล้วไว้ (วัน, 0 = เก็บจนกว่าจะลบ)",
           "etrackings_monthly_limit": "จำนวนคำขอ eTrackings สูงสุดต่อรอบโควตา",
-          "etrackings_reset_day": "วันที่ของเดือนที่โควตา eTrackings รีเซ็ต"
+          "etrackings_reset_day": "วันที่ของเดือนที่โควตา eTrackings รีเซ็ต",
+          "stuck_lazada": "Lazada: แจ้งว่าคำสั่งซื้อค้างหลังจาก (วัน)",
+          "stuck_shopee": "Shopee: แจ้งว่าคำสั่งซื้อค้างหลังจาก (วัน)",
+          "stuck_aliexpress": "AliExpress: แจ้งว่าคำสั่งซื้อค้างหลังจาก (วัน)"
         },
         "data_description": {
           "etrackings_monthly_limit": "Kurir จะหยุดใช้ eTrackings เมื่อถึงจำนวนนี้ ตั้งให้ต่ำกว่าแพ็กเกจเล็กน้อย (แพ็กเกจฟรี: 50) หากใช้คีย์นี้ที่อื่นด้วย",
           "etrackings_reset_day": "eTrackings รีเซ็ตโควตาในวันที่สร้างบัญชี ไม่ใช่วันที่ 1 ดูวันที่รีเซ็ตได้บน etrackings.com ข้างการใช้งานของคุณ"
         },
         "description": "คีย์ eTrackings แบบฟรี (ไม่บังคับ) (etrackings.com → Settings → API Keys): เพิ่ม J&T, Kerry, ไปรษณีย์ไทย และอื่น ๆ และเป็นทางสำรองเมื่อ Flash Express บล็อกคำขออัตโนมัติ"
+      },
+      "mailboxes": {
+        "title": "กล่องจดหมายร้านค้า",
+        "description": "เลือกกล่องจดหมายเพื่อแก้ไข หรือ + เพื่อเพิ่ม",
+        "data": {
+          "mailbox": "กล่องจดหมาย",
+          "remove": "ลบกล่องจดหมายที่เลือก"
+        }
+      },
+      "mailbox": {
+        "title": "กล่องจดหมาย",
+        "description": "การเข้าถึง IMAP ของกล่องจดหมายที่รับอีเมลจากร้านค้า สำหรับ Gmail ใช้ imap.gmail.com และรหัสผ่านสำหรับแอป (บัญชี Google → ความปลอดภัย → รหัสผ่านสำหรับแอป) เมื่อแก้ไข ให้เว้นรหัสผ่านว่างไว้เพื่อใช้รหัสเดิม",
+        "data": {
+          "host": "เซิร์ฟเวอร์ IMAP",
+          "port": "พอร์ต",
+          "user": "อีเมล / ชื่อผู้ใช้",
+          "password": "รหัสผ่านหรือรหัสผ่านสำหรับแอป"
+        }
+      },
+      "folders": {
+        "title": "โฟลเดอร์",
+        "description": "โฟลเดอร์ของ {mailbox} ที่เก็บอีเมลจากร้านค้า เลือกได้หลายโฟลเดอร์ เช่น หนึ่งโฟลเดอร์ต่อร้าน",
+        "data": {
+          "folders": "โฟลเดอร์"
+        }
+      },
+      "bootstrap": {
+        "title": "การเริ่มต้นครั้งแรก",
+        "description": "ให้ Kurir อ่านอีเมลจากร้านค้าย้อนหลัง 30 วัน หรือเฉพาะอีเมลที่เข้ามาหลังจากนี้?",
+        "data": {
+          "bootstrap": "เริ่มจาก"
+        }
+      },
+      "notifications": {
+        "title": "การแจ้งเตือน",
+        "description": "Kurir จะส่งข้อความเกี่ยวกับคำสั่งซื้อไปที่ใดและเมื่อใด",
+        "data": {
+          "notify_targets": "ส่งไปที่",
+          "notify_events": "ส่งเมื่อ"
+        }
+      },
+      "ai": {
+        "title": "ชื่อสินค้า (AI)",
+        "description": "ไม่บังคับ: เอนทิตีงาน AI ช่วยย่อและแปลชื่อสินค้า จะไม่ถูกใช้กับสถานะหรือหมายเลขคำสั่งซื้อ",
+        "data": {
+          "ai_task_entity": "เอนทิตีงาน AI"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "กรอกทั้ง API key และ key secret ของ eTrackings หรือเว้นว่างทั้งคู่"
+      "etrackings_incomplete": "กรอกทั้ง API key และ key secret ของ eTrackings หรือเว้นว่างทั้งคู่",
+      "invalid_auth": "เข้าสู่ระบบไม่สำเร็จ โปรดตรวจสอบชื่อผู้ใช้และรหัสผ่าน (Gmail ต้องใช้รหัสผ่านสำหรับแอป)",
+      "cannot_connect": "เชื่อมต่อเซิร์ฟเวอร์อีเมลไม่ได้ โปรดตรวจสอบชื่อเซิร์ฟเวอร์และพอร์ต",
+      "no_folder": "โปรดเลือกอย่างน้อยหนึ่งโฟลเดอร์"
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir อ่านกล่องจดหมาย {mailbox} ไม่ได้",
       "description": "การตรวจสอบ {mailbox} สามครั้งล่าสุดล้มเหลว: {error} ยังไม่มีอีเมลใดถูกทำเครื่องหมาย จึงไม่มีอะไรสูญหาย โปรดตรวจสอบเซิร์ฟเวอร์ รหัสผ่าน และโฟลเดอร์ในตัวเลือกของ Kurir"
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "อีเมลย้อนหลัง 30 วัน",
+        "new_only": "เฉพาะอีเมลใหม่"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "กำลังนำส่ง",
+        "failed_attempt": "นำส่งไม่สำเร็จ",
+        "delivered": "ส่งถึงแล้ว",
+        "cancelled": "ยกเลิกแล้ว",
+        "stuck": "ค้าง",
+        "source_failed": "กล่องจดหมายหรือแอป Companion หยุดทำงาน"
+      }
     }
   }
 }

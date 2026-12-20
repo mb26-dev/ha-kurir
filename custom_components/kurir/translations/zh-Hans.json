@@ -17,37 +17,143 @@
           "etrackings_api_key": "eTrackings API 密钥（可选）",
           "etrackings_key_secret": "eTrackings 密钥 Secret（可选）"
         }
+      },
+      "mailbox": {
+        "title": "邮箱",
+        "description": "接收商店邮件的邮箱的 IMAP 访问。Gmail 请使用 imap.gmail.com 和应用专用密码（Google 账号 → 安全性 → 应用专用密码）。编辑时留空密码即保留原密码。",
+        "data": {
+          "host": "IMAP 服务器",
+          "port": "端口",
+          "user": "邮箱地址 / 用户名",
+          "password": "密码或应用专用密码"
+        }
+      },
+      "folders": {
+        "title": "文件夹",
+        "description": "{mailbox} 中存放商店邮件的文件夹。可按需选择多个，例如每个商店一个。",
+        "data": {
+          "folders": "文件夹"
+        }
+      },
+      "bootstrap": {
+        "title": "首次运行",
+        "description": "Kurir 应读取最近 30 天的商店邮件，还是只读取从现在起收到的邮件？",
+        "data": {
+          "bootstrap": "开始于"
+        }
+      },
+      "reauth_confirm": {
+        "title": "邮箱登录失败",
+        "description": "Kurir 无法登录某个邮箱。请输入新的密码或应用专用密码。",
+        "data": {
+          "mailbox": "邮箱",
+          "password": "密码或应用专用密码"
+        }
+      },
+      "mail_choice": {
+        "title": "商店邮件",
+        "description": "Kurir 读取 Lazada、Shopee 和 AliExpress 的下单、发货和签收邮件，并自动跟踪每个订单。已添加邮箱：{count}。",
+        "menu_options": {
+          "mailbox": "添加邮箱",
+          "finish": "完成"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "请同时填写 eTrackings API 密钥和 Secret，或两者都留空。"
+      "etrackings_incomplete": "请同时填写 eTrackings API 密钥和 Secret，或两者都留空。",
+      "invalid_auth": "登录失败。请检查用户名和密码（Gmail 需要应用专用密码）。",
+      "cannot_connect": "无法连接邮件服务器。请检查服务器名称和端口。",
+      "no_folder": "请至少选择一个文件夹。"
     },
     "abort": {
       "single_instance_allowed": "Kurir 已设置。",
-      "reconfigure_successful": "Kurir 已重新配置。"
+      "reconfigure_successful": "Kurir 已重新配置。",
+      "reauth_successful": "邮箱已恢复正常。"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Kurir 选项",
+        "menu_options": {
+          "general": "常规",
+          "mailboxes": "商店邮箱",
+          "notifications": "通知",
+          "ai": "商品名称（AI）"
+        }
+      },
+      "general": {
+        "title": "常规",
         "data": {
           "etrackings_api_key": "eTrackings API 密钥（可选）",
           "etrackings_key_secret": "eTrackings 密钥 Secret（可选）",
           "scan_interval": "更新间隔",
           "keep_delivered_days": "已签收包裹保留天数（0 = 保留至手动删除）",
           "etrackings_monthly_limit": "每个配额周期的 eTrackings 最大查询次数",
-          "etrackings_reset_day": "eTrackings 配额每月重置日"
+          "etrackings_reset_day": "eTrackings 配额每月重置日",
+          "stuck_lazada": "Lazada：订单停滞多少天后提醒",
+          "stuck_shopee": "Shopee：订单停滞多少天后提醒",
+          "stuck_aliexpress": "AliExpress：订单停滞多少天后提醒"
         },
         "data_description": {
           "etrackings_monthly_limit": "达到此数值后 Kurir 将停止使用 eTrackings。如果密钥也在其他地方使用，请设置得略低于你的套餐（免费套餐：50）。",
           "etrackings_reset_day": "eTrackings 在账户创建日重置配额，而不是每月 1 日。重置日期显示在 etrackings.com 的用量旁边。"
         },
         "description": "可选的免费 eTrackings 密钥（etrackings.com → Settings → API Keys）：增加 J&T、Kerry、泰国邮政等快递，并在 Flash Express 拦截自动查询时作为备用。"
+      },
+      "mailboxes": {
+        "title": "商店邮箱",
+        "description": "选择一个邮箱进行修改，或选择 + 添加。",
+        "data": {
+          "mailbox": "邮箱",
+          "remove": "删除所选邮箱"
+        }
+      },
+      "mailbox": {
+        "title": "邮箱",
+        "description": "接收商店邮件的邮箱的 IMAP 访问。Gmail 请使用 imap.gmail.com 和应用专用密码（Google 账号 → 安全性 → 应用专用密码）。编辑时留空密码即保留原密码。",
+        "data": {
+          "host": "IMAP 服务器",
+          "port": "端口",
+          "user": "邮箱地址 / 用户名",
+          "password": "密码或应用专用密码"
+        }
+      },
+      "folders": {
+        "title": "文件夹",
+        "description": "{mailbox} 中存放商店邮件的文件夹。可按需选择多个，例如每个商店一个。",
+        "data": {
+          "folders": "文件夹"
+        }
+      },
+      "bootstrap": {
+        "title": "首次运行",
+        "description": "Kurir 应读取最近 30 天的商店邮件，还是只读取从现在起收到的邮件？",
+        "data": {
+          "bootstrap": "开始于"
+        }
+      },
+      "notifications": {
+        "title": "通知",
+        "description": "Kurir 在何时、向何处发送订单消息。",
+        "data": {
+          "notify_targets": "发送到",
+          "notify_events": "发送时机"
+        }
+      },
+      "ai": {
+        "title": "商品名称（AI）",
+        "description": "可选：AI 任务实体会缩短并翻译商品名称。它绝不用于订单状态或编号。",
+        "data": {
+          "ai_task_entity": "AI 任务实体"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "请同时填写 eTrackings API 密钥和 Secret，或两者都留空。"
+      "etrackings_incomplete": "请同时填写 eTrackings API 密钥和 Secret，或两者都留空。",
+      "invalid_auth": "登录失败。请检查用户名和密码（Gmail 需要应用专用密码）。",
+      "cannot_connect": "无法连接邮件服务器。请检查服务器名称和端口。",
+      "no_folder": "请至少选择一个文件夹。"
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir 无法读取邮箱 {mailbox}",
       "description": "{mailbox} 最近三次检查均失败：{error}。没有邮件被标记，因此不会丢失任何内容。请在 Kurir 选项中检查服务器、密码和文件夹。"
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "最近 30 天的邮件",
+        "new_only": "仅新邮件"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "派送中",
+        "failed_attempt": "派送失败",
+        "delivered": "已签收",
+        "cancelled": "已取消",
+        "stuck": "停滞",
+        "source_failed": "邮箱或配套应用停止工作"
+      }
     }
   }
 }

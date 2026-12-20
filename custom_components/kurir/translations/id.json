@@ -17,37 +17,143 @@
           "etrackings_api_key": "Kunci API eTrackings (opsional)",
           "etrackings_key_secret": "Key secret eTrackings (opsional)"
         }
+      },
+      "mailbox": {
+        "title": "Kotak surat",
+        "description": "Akses IMAP ke kotak surat yang menerima email toko Anda. Untuk Gmail gunakan imap.gmail.com dan sandi aplikasi (Akun Google → Keamanan → Sandi aplikasi). Saat mengedit, kosongkan sandi untuk mempertahankannya.",
+        "data": {
+          "host": "Server IMAP",
+          "port": "Port",
+          "user": "Alamat email / pengguna",
+          "password": "Sandi atau sandi aplikasi"
+        }
+      },
+      "folders": {
+        "title": "Folder",
+        "description": "Folder {mailbox} yang berisi email toko. Pilih sebanyak yang Anda gunakan, misalnya satu per toko.",
+        "data": {
+          "folders": "Folder"
+        }
+      },
+      "bootstrap": {
+        "title": "Proses pertama",
+        "description": "Haruskah Kurir membaca email toko 30 hari terakhir, atau hanya email yang masuk mulai sekarang?",
+        "data": {
+          "bootstrap": "Mulai dengan"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Gagal masuk ke kotak surat",
+        "description": "Kurir tidak dapat masuk ke kotak surat. Masukkan sandi atau sandi aplikasi yang baru.",
+        "data": {
+          "mailbox": "Kotak surat",
+          "password": "Sandi atau sandi aplikasi"
+        }
+      },
+      "mail_choice": {
+        "title": "Email toko",
+        "description": "Kurir membaca email pesanan, pengiriman, dan penerimaan dari Lazada, Shopee, dan AliExpress lalu melacak setiap pesanan sendiri. Kotak surat ditambahkan: {count}.",
+        "menu_options": {
+          "mailbox": "Tambah kotak surat",
+          "finish": "Selesai"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Isi kunci API dan key secret eTrackings, atau kosongkan keduanya."
+      "etrackings_incomplete": "Isi kunci API dan key secret eTrackings, atau kosongkan keduanya.",
+      "invalid_auth": "Gagal masuk. Periksa pengguna dan sandi (Gmail memerlukan sandi aplikasi).",
+      "cannot_connect": "Server email tidak dapat dijangkau. Periksa nama server dan port.",
+      "no_folder": "Pilih minimal satu folder."
     },
     "abort": {
       "single_instance_allowed": "Kurir sudah disiapkan.",
-      "reconfigure_successful": "Kurir telah dikonfigurasi ulang."
+      "reconfigure_successful": "Kurir telah dikonfigurasi ulang.",
+      "reauth_successful": "Kotak surat berfungsi kembali."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Opsi Kurir",
+        "menu_options": {
+          "general": "Umum",
+          "mailboxes": "Kotak surat toko",
+          "notifications": "Notifikasi",
+          "ai": "Nama barang (AI)"
+        }
+      },
+      "general": {
+        "title": "Umum",
         "data": {
           "etrackings_api_key": "Kunci API eTrackings (opsional)",
           "etrackings_key_secret": "Key secret eTrackings (opsional)",
           "scan_interval": "Interval pembaruan",
           "keep_delivered_days": "Simpan paket terkirim selama (hari, 0 = simpan sampai dihapus)",
           "etrackings_monthly_limit": "Maksimum permintaan eTrackings per periode kuota",
-          "etrackings_reset_day": "Tanggal kuota eTrackings Anda diperbarui"
+          "etrackings_reset_day": "Tanggal kuota eTrackings Anda diperbarui",
+          "stuck_lazada": "Lazada: laporkan pesanan tertahan setelah (hari)",
+          "stuck_shopee": "Shopee: laporkan pesanan tertahan setelah (hari)",
+          "stuck_aliexpress": "AliExpress: laporkan pesanan tertahan setelah (hari)"
         },
         "data_description": {
           "etrackings_monthly_limit": "Kurir berhenti memakai eTrackings pada angka ini. Atur sedikit di bawah paket Anda (paket gratis: 50) jika kunci juga dipakai di tempat lain.",
           "etrackings_reset_day": "eTrackings memperbarui kuota pada tanggal akun dibuat, bukan tanggal 1. Tanggal pembaruan tampil di etrackings.com di samping pemakaian Anda."
         },
         "description": "Kunci eTrackings gratis (opsional) (etrackings.com → Settings → API Keys): menambahkan J&T, Kerry, Thailand Post, dan lainnya, serta menjadi cadangan saat Flash Express memblokir permintaan otomatis."
+      },
+      "mailboxes": {
+        "title": "Kotak surat toko",
+        "description": "Pilih kotak surat untuk mengubahnya, atau + untuk menambah.",
+        "data": {
+          "mailbox": "Kotak surat",
+          "remove": "Hapus kotak surat yang dipilih"
+        }
+      },
+      "mailbox": {
+        "title": "Kotak surat",
+        "description": "Akses IMAP ke kotak surat yang menerima email toko Anda. Untuk Gmail gunakan imap.gmail.com dan sandi aplikasi (Akun Google → Keamanan → Sandi aplikasi). Saat mengedit, kosongkan sandi untuk mempertahankannya.",
+        "data": {
+          "host": "Server IMAP",
+          "port": "Port",
+          "user": "Alamat email / pengguna",
+          "password": "Sandi atau sandi aplikasi"
+        }
+      },
+      "folders": {
+        "title": "Folder",
+        "description": "Folder {mailbox} yang berisi email toko. Pilih sebanyak yang Anda gunakan, misalnya satu per toko.",
+        "data": {
+          "folders": "Folder"
+        }
+      },
+      "bootstrap": {
+        "title": "Proses pertama",
+        "description": "Haruskah Kurir membaca email toko 30 hari terakhir, atau hanya email yang masuk mulai sekarang?",
+        "data": {
+          "bootstrap": "Mulai dengan"
+        }
+      },
+      "notifications": {
+        "title": "Notifikasi",
+        "description": "Ke mana dan kapan Kurir mengirim pesan tentang pesanan Anda.",
+        "data": {
+          "notify_targets": "Kirim ke",
+          "notify_events": "Kirim saat"
+        }
+      },
+      "ai": {
+        "title": "Nama barang (AI)",
+        "description": "Opsional: entitas tugas AI menyingkat dan menerjemahkan nama barang. Tidak pernah dipakai untuk status atau nomor pesanan.",
+        "data": {
+          "ai_task_entity": "Entitas tugas AI"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Isi kunci API dan key secret eTrackings, atau kosongkan keduanya."
+      "etrackings_incomplete": "Isi kunci API dan key secret eTrackings, atau kosongkan keduanya.",
+      "invalid_auth": "Gagal masuk. Periksa pengguna dan sandi (Gmail memerlukan sandi aplikasi).",
+      "cannot_connect": "Server email tidak dapat dijangkau. Periksa nama server dan port.",
+      "no_folder": "Pilih minimal satu folder."
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir tidak dapat membaca kotak surat {mailbox}",
       "description": "Tiga pemeriksaan terakhir {mailbox} gagal: {error}. Tidak ada email yang ditandai, jadi tidak ada yang hilang. Periksa server, kata sandi, dan folder di opsi Kurir."
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "Email 30 hari terakhir",
+        "new_only": "Hanya email baru"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "Sedang diantar",
+        "failed_attempt": "Pengiriman gagal",
+        "delivered": "Terkirim",
+        "cancelled": "Dibatalkan",
+        "stuck": "Tertahan",
+        "source_failed": "Kotak surat atau aplikasi pendamping berhenti bekerja"
+      }
     }
   }
 }

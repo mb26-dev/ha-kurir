@@ -17,37 +17,143 @@
           "etrackings_api_key": "Kunci API eTrackings (pilihan)",
           "etrackings_key_secret": "Key secret eTrackings (pilihan)"
         }
+      },
+      "mailbox": {
+        "title": "Peti mel",
+        "description": "Akses IMAP ke peti mel yang menerima e-mel kedai anda. Untuk Gmail gunakan imap.gmail.com dan kata laluan aplikasi (Akaun Google → Keselamatan → Kata laluan aplikasi). Semasa mengedit, biarkan kata laluan kosong untuk mengekalkannya.",
+        "data": {
+          "host": "Pelayan IMAP",
+          "port": "Port",
+          "user": "Alamat e-mel / pengguna",
+          "password": "Kata laluan atau kata laluan aplikasi"
+        }
+      },
+      "folders": {
+        "title": "Folder",
+        "description": "Folder {mailbox} yang mengandungi e-mel kedai. Pilih seberapa banyak yang anda guna, contohnya satu bagi setiap kedai.",
+        "data": {
+          "folders": "Folder"
+        }
+      },
+      "bootstrap": {
+        "title": "Larian pertama",
+        "description": "Patutkah Kurir membaca e-mel kedai 30 hari lepas, atau hanya e-mel yang tiba mulai sekarang?",
+        "data": {
+          "bootstrap": "Mula dengan"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log masuk peti mel gagal",
+        "description": "Kurir tidak dapat log masuk ke peti mel. Masukkan kata laluan atau kata laluan aplikasi yang baharu.",
+        "data": {
+          "mailbox": "Peti mel",
+          "password": "Kata laluan atau kata laluan aplikasi"
+        }
+      },
+      "mail_choice": {
+        "title": "E-mel kedai",
+        "description": "Kurir membaca e-mel pesanan, penghantaran dan penerimaan daripada Lazada, Shopee dan AliExpress dan menjejak setiap pesanan sendiri. Peti mel ditambah: {count}.",
+        "menu_options": {
+          "mailbox": "Tambah peti mel",
+          "finish": "Selesai"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Masukkan kedua-dua kunci API dan key secret eTrackings, atau biarkan kedua-duanya kosong."
+      "etrackings_incomplete": "Masukkan kedua-dua kunci API dan key secret eTrackings, atau biarkan kedua-duanya kosong.",
+      "invalid_auth": "Log masuk gagal. Semak pengguna dan kata laluan (Gmail memerlukan kata laluan aplikasi).",
+      "cannot_connect": "Pelayan mel tidak dapat dicapai. Semak nama pelayan dan port.",
+      "no_folder": "Pilih sekurang-kurangnya satu folder."
     },
     "abort": {
       "single_instance_allowed": "Kurir sudah disediakan.",
-      "reconfigure_successful": "Kurir telah dikonfigurasi semula."
+      "reconfigure_successful": "Kurir telah dikonfigurasi semula.",
+      "reauth_successful": "Peti mel berfungsi semula."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Pilihan Kurir",
+        "menu_options": {
+          "general": "Umum",
+          "mailboxes": "Peti mel kedai",
+          "notifications": "Pemberitahuan",
+          "ai": "Nama barang (AI)"
+        }
+      },
+      "general": {
+        "title": "Umum",
         "data": {
           "etrackings_api_key": "Kunci API eTrackings (pilihan)",
           "etrackings_key_secret": "Key secret eTrackings (pilihan)",
           "scan_interval": "Selang kemas kini",
           "keep_delivered_days": "Simpan bungkusan yang dihantar selama (hari, 0 = simpan sehingga dibuang)",
           "etrackings_monthly_limit": "Maksimum permintaan eTrackings setiap tempoh kuota",
-          "etrackings_reset_day": "Hari dalam bulan kuota eTrackings anda diperbaharui"
+          "etrackings_reset_day": "Hari dalam bulan kuota eTrackings anda diperbaharui",
+          "stuck_lazada": "Lazada: laporkan pesanan tersekat selepas (hari)",
+          "stuck_shopee": "Shopee: laporkan pesanan tersekat selepas (hari)",
+          "stuck_aliexpress": "AliExpress: laporkan pesanan tersekat selepas (hari)"
         },
         "data_description": {
           "etrackings_monthly_limit": "Kurir berhenti menggunakan eTrackings pada jumlah ini. Tetapkan sedikit di bawah pelan anda (pelan percuma: 50) jika kunci turut digunakan di tempat lain.",
           "etrackings_reset_day": "eTrackings memperbaharui kuota pada hari akaun anda dicipta, bukan pada 1hb. Tarikh pembaharuan dipaparkan di etrackings.com di sebelah penggunaan anda."
         },
         "description": "Kunci eTrackings percuma (pilihan) (etrackings.com → Settings → API Keys): menambah J&T, Kerry, Thailand Post dan lain-lain, dan menjadi sandaran apabila Flash Express menyekat permintaan automatik."
+      },
+      "mailboxes": {
+        "title": "Peti mel kedai",
+        "description": "Pilih peti mel untuk mengubahnya, atau + untuk menambah.",
+        "data": {
+          "mailbox": "Peti mel",
+          "remove": "Buang peti mel yang dipilih"
+        }
+      },
+      "mailbox": {
+        "title": "Peti mel",
+        "description": "Akses IMAP ke peti mel yang menerima e-mel kedai anda. Untuk Gmail gunakan imap.gmail.com dan kata laluan aplikasi (Akaun Google → Keselamatan → Kata laluan aplikasi). Semasa mengedit, biarkan kata laluan kosong untuk mengekalkannya.",
+        "data": {
+          "host": "Pelayan IMAP",
+          "port": "Port",
+          "user": "Alamat e-mel / pengguna",
+          "password": "Kata laluan atau kata laluan aplikasi"
+        }
+      },
+      "folders": {
+        "title": "Folder",
+        "description": "Folder {mailbox} yang mengandungi e-mel kedai. Pilih seberapa banyak yang anda guna, contohnya satu bagi setiap kedai.",
+        "data": {
+          "folders": "Folder"
+        }
+      },
+      "bootstrap": {
+        "title": "Larian pertama",
+        "description": "Patutkah Kurir membaca e-mel kedai 30 hari lepas, atau hanya e-mel yang tiba mulai sekarang?",
+        "data": {
+          "bootstrap": "Mula dengan"
+        }
+      },
+      "notifications": {
+        "title": "Pemberitahuan",
+        "description": "Ke mana dan bila Kurir menghantar mesej tentang pesanan anda.",
+        "data": {
+          "notify_targets": "Hantar ke",
+          "notify_events": "Hantar apabila"
+        }
+      },
+      "ai": {
+        "title": "Nama barang (AI)",
+        "description": "Pilihan: entiti tugas AI memendekkan dan menterjemah nama barang. Ia tidak pernah digunakan untuk status atau nombor pesanan.",
+        "data": {
+          "ai_task_entity": "Entiti tugas AI"
+        }
       }
     },
     "error": {
-      "etrackings_incomplete": "Masukkan kedua-dua kunci API dan key secret eTrackings, atau biarkan kedua-duanya kosong."
+      "etrackings_incomplete": "Masukkan kedua-dua kunci API dan key secret eTrackings, atau biarkan kedua-duanya kosong.",
+      "invalid_auth": "Log masuk gagal. Semak pengguna dan kata laluan (Gmail memerlukan kata laluan aplikasi).",
+      "cannot_connect": "Pelayan mel tidak dapat dicapai. Semak nama pelayan dan port.",
+      "no_folder": "Pilih sekurang-kurangnya satu folder."
     }
   },
   "entity": {
@@ -173,6 +279,24 @@
     "mailbox_failing": {
       "title": "Kurir tidak dapat membaca peti mel {mailbox}",
       "description": "Tiga semakan terakhir {mailbox} gagal: {error}. Tiada e-mel ditanda, jadi tiada apa yang hilang. Semak pelayan, kata laluan dan folder dalam pilihan Kurir."
+    }
+  },
+  "selector": {
+    "bootstrap": {
+      "options": {
+        "last_30_days": "E-mel 30 hari lepas",
+        "new_only": "Hanya e-mel baharu"
+      }
+    },
+    "notify_events": {
+      "options": {
+        "out_for_delivery": "Dalam penghantaran",
+        "failed_attempt": "Penghantaran gagal",
+        "delivered": "Dihantar",
+        "cancelled": "Dibatalkan",
+        "stuck": "Tersekat",
+        "source_failed": "Peti mel atau aplikasi pendamping berhenti berfungsi"
+      }
     }
   }
 }
