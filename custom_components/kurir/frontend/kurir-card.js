@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "0.4.0";
+const KURIR_CARD_VERSION = "1.0.0";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -287,6 +287,38 @@ const KURIR_I18N = {
   },
 };
 
+// Texts of the orders view (view: orders), same language keys as KURIR_I18N.
+const KURIR_ORDER_I18N = {
+  en: { title: "Orders", steps: ["Processing", "Packed", "Shipped", "Delivered"], tiles: ["Processing", "On the way", "Out for delivery", "Delivered"],
+        state: { ordered: "Ordered", packed: "Packed", shipped: "Shipped", in_transit: "In transit", out_for_delivery: "Out for delivery", failed_attempt: "Attempt failed", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned" },
+        empty: "No open orders.", order: "Order", since: "since", parcels: "Parcels" },
+  de: { title: "Bestellungen", steps: ["In Bearbeitung", "Verpackt", "Versendet", "Zugestellt"], tiles: ["In Bearbeitung", "Unterwegs", "In Zustellung", "Zugestellt"],
+        state: { ordered: "Bestellt", packed: "Verpackt", shipped: "Versendet", in_transit: "Unterwegs", out_for_delivery: "In Zustellung", failed_attempt: "Zustellung fehlgeschl.", delivered: "Zugestellt", cancelled: "Storniert", returned: "Zurück" },
+        empty: "Keine offenen Bestellungen.", order: "Bestellung", since: "seit", parcels: "Pakete" },
+  th: { title: "คำสั่งซื้อ", steps: ["กำลังดำเนินการ", "แพ็กแล้ว", "จัดส่งแล้ว", "ได้รับแล้ว"], tiles: ["กำลังดำเนินการ", "ระหว่างทาง", "กำลังนำส่ง", "ได้รับแล้ว"],
+        state: { ordered: "สั่งซื้อแล้ว", packed: "แพ็กแล้ว", shipped: "จัดส่งแล้ว", in_transit: "ระหว่างขนส่ง", out_for_delivery: "กำลังนำส่ง", failed_attempt: "นำส่งไม่สำเร็จ", delivered: "จัดส่งสำเร็จ", cancelled: "ยกเลิกแล้ว", returned: "ตีกลับ" },
+        empty: "ไม่มีคำสั่งซื้อที่ค้างอยู่", order: "คำสั่งซื้อ", since: "ตั้งแต่", parcels: "พัสดุ" },
+  vi: { title: "Đơn hàng", steps: ["Đang xử lý", "Đóng gói", "Đã gửi", "Đã giao"], tiles: ["Đang xử lý", "Trên đường", "Đang giao", "Đã giao"],
+        state: { ordered: "Đã đặt", packed: "Đã đóng gói", shipped: "Đã gửi", in_transit: "Đang vận chuyển", out_for_delivery: "Đang giao", failed_attempt: "Giao thất bại", delivered: "Đã giao", cancelled: "Đã hủy", returned: "Hoàn trả" },
+        empty: "Không có đơn hàng đang mở.", order: "Đơn", since: "từ", parcels: "Bưu kiện" },
+  id: { title: "Pesanan", steps: ["Diproses", "Dikemas", "Dikirim", "Diterima"], tiles: ["Diproses", "Di jalan", "Sedang diantar", "Terkirim"],
+        state: { ordered: "Dipesan", packed: "Dikemas", shipped: "Dikirim", in_transit: "Dalam perjalanan", out_for_delivery: "Sedang diantar", failed_attempt: "Gagal antar", delivered: "Terkirim", cancelled: "Dibatalkan", returned: "Dikembalikan" },
+        empty: "Tidak ada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Paket" },
+  ms: { title: "Pesanan", steps: ["Diproses", "Dibungkus", "Dihantar", "Diterima"], tiles: ["Diproses", "Dalam perjalanan", "Sedang dihantar", "Diterima"],
+        state: { ordered: "Dipesan", packed: "Dibungkus", shipped: "Dihantar", in_transit: "Dalam transit", out_for_delivery: "Sedang dihantar", failed_attempt: "Gagal hantar", delivered: "Diterima", cancelled: "Dibatalkan", returned: "Dikembalikan" },
+        empty: "Tiada pesanan terbuka.", order: "Pesanan", since: "sejak", parcels: "Bungkusan" },
+  zh: { title: "订单", steps: ["处理中", "已打包", "已发货", "已签收"], tiles: ["处理中", "运输中", "派送中", "已签收"],
+        state: { ordered: "已下单", packed: "已打包", shipped: "已发货", in_transit: "运输中", out_for_delivery: "派送中", failed_attempt: "派送失败", delivered: "已签收", cancelled: "已取消", returned: "已退回" },
+        empty: "没有未完成的订单。", order: "订单", since: "自", parcels: "包裹" },
+};
+
+// Order state -> look of the parcel view (same palette and icons) and step of the 4-step bar.
+const KURIR_ORDER_LOOK = {
+  ordered: ["pending", 1], packed: ["packed", 2], shipped: ["in_transit", 3], in_transit: ["in_transit", 3],
+  out_for_delivery: ["out_for_delivery", 3], failed_attempt: ["failed_attempt", 3], delivered: ["delivered", 4],
+  cancelled: ["cancelled", 1], returned: ["returned", 1],
+};
+
 const kurirLang = (hass) => {
   const raw = ((hass && hass.locale && hass.locale.language) || (hass && hass.language) || "en").toLowerCase();
   if (KURIR_I18N[raw]) return raw;
@@ -304,6 +336,7 @@ const KURIR_LOOK = {
   delivered: { c: "#4ADE80", i: "mdi:package-variant-closed-check", f: "09_status_delivered", t: "Delivered" },
   returned: { c: "#FB923C", i: "mdi:keyboard-return", f: "11_status_returned", t: "Returned" },
   unknown: { c: "#CBD5E1", i: "mdi:package-variant", f: "02_all_parcels", t: "Unknown" },
+  cancelled: { c: "#94A3B8", i: "mdi:cancel", f: "17_status_cancelled", t: "Cancelled" },
 };
 
 // Scans at a sorting centre get the hub icon instead of the truck.
@@ -319,6 +352,53 @@ const KURIR_SHOPS = {
 
 const KURIR_ICON_BASE = "/kurir/icons/";
 
+const KURIR_CSS = `
+        ha-card { padding: 14px 16px; }
+        .head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+        .head ha-icon { --mdc-icon-size: 26px; color: var(--primary-color); }
+        .head img.hi { width: 34px; height: 34px; margin: -4px 0; }
+        .title { font-size: 17px; font-weight: 700; color: var(--primary-text-color); }
+        .tiles { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:8px; }
+        .tile { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 2px 8px; border-radius:14px; border:1px solid; min-width:0; }
+        .tile ha-icon { --mdc-icon-size: 20px; }
+        .tile img.ti { width: 30px; height: 30px; margin-bottom: -2px; }
+        .num { font-size: 22px; font-weight: 900; line-height: 1.1; }
+        .lbl { font-size: 9px; font-weight: 700; text-align:center; line-height:1.15; text-transform: uppercase; }
+        .item { display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid var(--divider-color, rgba(127,127,127,.2)); }
+        .item:last-child { border-bottom: none; }
+        .dot { flex:0 0 34px; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid transparent; box-sizing:border-box; }
+        .dot ha-icon { --mdc-icon-size: 17px; }
+        .dot img.di { width: 28px; height: 28px; }
+        .side { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+        .shop { display:inline-flex; align-items:center; gap:3px; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.02em; border:1px solid; border-radius:8px; padding:1px 6px 1px 3px; line-height:14px; white-space:nowrap; }
+        .shop img { width:14px; height:14px; }
+        .stall { font-size:11px; font-weight:700; color:#F87171; margin-top:3px; }
+        .body { flex:1 1 auto; min-width:0; }
+        .name { font-size:13px; font-weight:700; color: var(--primary-text-color); line-height:1.3; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+        .meta { font-size:10px; color: var(--secondary-text-color); margin-top:2px; overflow-wrap:anywhere; }
+        .mono { font-family: monospace; }
+        .ev { font-size:12px; font-weight:700; margin-top:5px; line-height:1.3; overflow-wrap:anywhere; }
+        .ev ha-icon { --mdc-icon-size: 12px; vertical-align:-1px; margin-right:3px; }
+        .muted { color: var(--secondary-text-color); font-weight: 400; }
+        .bar { display:flex; gap:4px; margin-top:7px; }
+        .seg { flex:1 1 0; height:5px; border-radius:3px; }
+        .labels { display:flex; gap:4px; margin-top:3px; container-type:inline-size; }
+        .labels span { flex:1 1 0; min-width:0; font-size:clamp(7px,3.9cqw,9px); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .chip { flex:0 0 auto; font-size:9px; font-weight:700; border:1px solid; border-radius:8px; padding:2px 7px; white-space:nowrap; text-transform:uppercase; }
+        .histtoggle { font-size:10px; color: var(--secondary-text-color); margin-top:6px; cursor:pointer; user-select:none; }
+        .hist { margin-top:3px; padding-left:6px; border-left:2px solid var(--divider-color, rgba(127,127,127,.25)); }
+        .hrow { display:flex; gap:8px; font-size:10px; line-height:1.35; padding:2px 0; color: var(--secondary-text-color); }
+        .hrow.first { color: var(--primary-text-color); }
+        .ht { flex:0 0 74px; white-space:nowrap; }
+        .warn { font-size:11px; color:#f9a825; margin-top:10px; }
+        .empty { font-size:12px; color: var(--secondary-text-color); padding: 14px 0 2px; }
+        .list { margin-top: 8px; }
+        .item.closed { opacity:.55; }
+        .item.closed .name { text-decoration: line-through; text-decoration-color: var(--secondary-text-color); }
+        .more { font-size:10px; color: var(--secondary-text-color); margin-top:2px; }
+        .ptitle { font-size:10px; font-weight:700; color: var(--secondary-text-color); margin-top:4px; font-family: monospace; }
+`;
+
 const kurirEsc = (s) =>
   String(s === undefined || s === null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -330,10 +410,17 @@ class KurirCard extends HTMLElement {
       max_items: 20,
       icons: true,
       stall_days: 4,
+      view: "parcels",
+      hide_when_empty: false,
+      shops: ["lazada", "shopee", "aliexpress"],
       ...config,
     };
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     this._open = this._open || new Set();
+  }
+
+  _isOrders() {
+    return this._config.view === "orders";
   }
 
   static getStubConfig(hass) {
@@ -347,6 +434,7 @@ class KurirCard extends HTMLElement {
 
   _entity() {
     if (this._config.entity) return this._config.entity;
+    if (this._isOrders()) return Object.keys(this._hass.states).find((e) => e.startsWith("sensor.") && Array.isArray(this._hass.states[e].attributes.orders));
     return Object.keys(this._hass.states).find((e) => e.startsWith("sensor.") && Array.isArray(this._hass.states[e].attributes.parcels) && this._hass.states[e].attributes.counts);
   }
 
@@ -354,10 +442,11 @@ class KurirCard extends HTMLElement {
     this._hass = hass;
     const ent = this._entity();
     const st = ent ? hass.states[ent] : undefined;
-    const key = kurirLang(hass) + (st ? st.last_updated + JSON.stringify(st.attributes.parcels || []).length : "none");
+    const key = kurirLang(hass) + (st ? st.last_updated + JSON.stringify(st.attributes.parcels || st.attributes.orders || []).length : "none");
     if (key === this._lastKey) return;
     this._lastKey = key;
-    this._render(st);
+    if (this._isOrders()) this._renderOrders(st);
+    else this._render(st);
   }
 
   get _t() {
@@ -383,7 +472,7 @@ class KurirCard extends HTMLElement {
     return d.toLocaleString(lang, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
 
-  _bar(step, L) {
+  _bar(step, L, steps) {
     const warn = L.c === KURIR_LOOK.failed_attempt.c || L.c === KURIR_LOOK.out_for_delivery.c;
     const seg = [1, 2, 3, 4]
       .map((i) => {
@@ -392,11 +481,135 @@ class KurirCard extends HTMLElement {
         return `<div class="seg" style="background:${bg};${glow}"></div>`;
       })
       .join("");
-    const lab = this._t.steps.map((s, i) => {
+    const lab = (steps || this._t.steps).map((s, i) => {
       const col = i + 1 === step ? L.c : i + 1 < step ? "var(--secondary-text-color)" : "var(--disabled-text-color, #888)";
       return `<span style="color:${col};text-align:${i === 0 ? "left" : i === 3 ? "right" : "center"}">${s}</span>`;
     }).join("");
     return `<div class="bar">${seg}</div><div class="labels">${lab}</div>`;
+  }
+
+  _renderOrders(st) {
+    const root = this.shadowRoot;
+    if (!root) return;
+    const cfg = this._config;
+    const lang = kurirLang(this._hass);
+    const O = KURIR_ORDER_I18N[lang] || KURIR_ORDER_I18N.en;
+    const T = this._t;
+    const title = cfg.title !== undefined && cfg.title !== null ? cfg.title : O.title;
+    if (!st) {
+      this.style.display = "";
+      root.innerHTML = `<ha-card header="${kurirEsc(title)}"><div class="empty" style="padding:16px">${T.not_found.replace("Kurir", "Kurir orders")}</div></ha-card>`;
+      return;
+    }
+    const shops = Array.isArray(cfg.shops) && cfg.shops.length ? cfg.shops : ["lazada", "shopee", "aliexpress"];
+    const final = (o) => o.state === "delivered" || o.state === "cancelled" || o.state === "returned";
+    let orders = (st.attributes.orders || []).filter((o) => shops.includes(o.shop));
+    const openCount = orders.filter((o) => !final(o)).length;
+    if (cfg.hide_when_empty && openCount === 0) {
+      this.style.display = "none";
+      root.innerHTML = "";
+      return;
+    }
+    this.style.display = "";
+    if (!cfg.show_delivered) orders = orders.filter((o) => !final(o));
+    orders = orders.slice(0, cfg.max_items);
+
+    const count = (states) => (st.attributes.orders || []).filter((o) => shops.includes(o.shop) && states.includes(o.state)).length;
+    const tiles = [
+      [KURIR_LOOK.packed, count(["ordered", "packed"]), O.tiles[0]],
+      [KURIR_LOOK.in_transit, count(["shipped", "in_transit"]), O.tiles[1]],
+      [KURIR_LOOK.out_for_delivery, count(["out_for_delivery", "failed_attempt"]), O.tiles[2]],
+      [KURIR_LOOK.delivered, count(["delivered"]), O.tiles[3]],
+    ]
+      .map(([look, n, label]) => {
+        const c = look.c;
+        return `<div class="tile" style="background:${c}1f;border-color:${c}66;${n === 0 ? "opacity:.45;" : ""}">${this._ico(look.f, look.i, c, "ti")}<span class="num" style="color:${c}">${n}</span><span class="lbl" style="color:${c}">${label}</span></div>`;
+      })
+      .join("");
+
+    const items = orders
+      .map((o) => {
+        const [lookKey, step] = KURIR_ORDER_LOOK[o.state] || ["unknown", 1];
+        const L = KURIR_LOOK[lookKey] || KURIR_LOOK.unknown;
+        const key = `${o.shop}:${o.order_number}`;
+        const open = this._open.has(key);
+        const shop = KURIR_SHOPS[o.shop];
+        const names = Array.isArray(o.items) ? o.items : [];
+        const name = names.length ? names[0] : `${O.order} ${o.order_number}`;
+        const parcels = Array.isArray(o.parcels) ? o.parcels : [];
+        const latest = parcels.map((p) => p).filter((p) => p.event).sort((a, b) => String(b.time).localeCompare(String(a.time)))[0];
+        const hub = o.state === "in_transit" && latest && KURIR_HUB.test(latest.event || "");
+        const dotFile = o.stuck ? "10_status_delayed" : hub ? "07_status_hub_transit" : L.f;
+        const dotColor = o.stuck ? KURIR_LOOK.failed_attempt.c : L.c;
+        const dotMdi = o.stuck ? KURIR_LOOK.failed_attempt.i : L.i;
+        const evLine = latest
+          ? `<div class="ev" style="color:${L.c}">${kurirEsc(this._ev(latest.event))}<span class="muted"> · ${this._time(latest.time)}</span></div>`
+          : `<div class="ev muted">${kurirEsc(O.state[o.state] || o.state)} ${kurirEsc(O.since)} ${this._time(o.state_since)}</div>`;
+        const days = o.state_since ? Math.floor((Date.now() - new Date(o.state_since).getTime()) / 86400000) : NaN;
+        const stuckLine = o.stuck
+          ? `<div class="stall">${kurirEsc((T.stalled || KURIR_I18N.en.stalled).replace("{d}", String(Number.isFinite(days) ? days : "")))}</div>`
+          : "";
+        const withEvents = parcels.filter((p) => Array.isArray(p.events) && p.events.length);
+        const histCount = withEvents.reduce((n, p) => n + p.events.length, 0);
+        const hist =
+          cfg.show_history && histCount > 1
+            ? `<div class="histtoggle" data-key="${kurirEsc(key)}">${open ? "▾" : "▸"} ${kurirEsc(T.history)} (${histCount})</div>` +
+              (open
+                ? withEvents
+                    .map(
+                      (p) =>
+                        (withEvents.length > 1 ? `<div class="ptitle">${kurirEsc(p.tracking_number)}</div>` : "") +
+                        `<div class="hist">${p.events
+                          .map(
+                            (e, i) =>
+                              `<div class="hrow${i ? "" : " first"}"><span class="ht">${this._time(e.time)}</span><span>${kurirEsc(this._ev(e.event))}${e.location ? " · " + kurirEsc(e.location) : ""}</span></div>`
+                          )
+                          .join("")}</div>`
+                    )
+                    .join("")
+                : "")
+            : "";
+        const tns = parcels.map((p) => p.tracking_number).filter(Boolean);
+        const meta = `${shop ? shop.n + " · " : ""}<span class="mono">${kurirEsc(o.order_number)}</span>${tns.length ? ` · <span class="mono">${kurirEsc(tns.join(", "))}</span>` : ""}`;
+        const closed = o.state === "cancelled" || o.state === "returned";
+        return `
+        <div class="item${closed ? " closed" : ""}">
+          <div class="dot" style="background:${dotColor}1a;border-color:${dotColor}55">${this._ico(dotFile, dotMdi, dotColor, "di")}</div>
+          <div class="body">
+            <div class="name">${kurirEsc(name)}</div>
+            ${names.length > 1 ? `<div class="more">+${names.length - 1}: ${kurirEsc(names.slice(1).join(" · "))}</div>` : ""}
+            <div class="meta">${meta}</div>
+            ${closed ? "" : evLine}
+            ${stuckLine}
+            ${closed ? "" : this._bar(step, L, O.steps)}
+            ${closed ? "" : hist}
+          </div>
+          <div class="side">
+            <div class="chip" style="color:${L.c};background:${L.c}22;border-color:${L.c}66">${kurirEsc(O.state[o.state] || o.state)}</div>
+            ${shop ? `<div class="shop" style="color:${shop.c};border-color:${shop.c}55;background:${shop.c}14">${cfg.icons === false ? "" : `<img src="${KURIR_ICON_BASE}${shop.f}.svg?v=${KURIR_CARD_VERSION}" alt="">`}${shop.n}</div>` : ""}
+          </div>
+        </div>`;
+      })
+      .join("");
+
+    root.innerHTML = `
+      <style>${KURIR_CSS}</style>
+      <ha-card>
+        <div class="head">${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div></div>
+        <div class="tiles">${tiles}</div>
+        <div class="list">${items || `<div class="empty">${kurirEsc(O.empty)}</div>`}</div>
+      </ha-card>`;
+
+    root.querySelectorAll(".histtoggle").forEach((el) =>
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const k = el.getAttribute("data-key");
+        if (this._open.has(k)) this._open.delete(k);
+        else this._open.add(k);
+        this._lastKey = undefined;
+        this._renderOrders(st);
+      })
+    );
   }
 
   _render(st) {
@@ -489,48 +702,7 @@ class KurirCard extends HTMLElement {
       : "";
 
     root.innerHTML = `
-      <style>
-        ha-card { padding: 14px 16px; }
-        .head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-        .head ha-icon { --mdc-icon-size: 26px; color: var(--primary-color); }
-        .head img.hi { width: 34px; height: 34px; margin: -4px 0; }
-        .title { font-size: 17px; font-weight: 700; color: var(--primary-text-color); }
-        .tiles { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:8px; }
-        .tile { display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 2px 8px; border-radius:14px; border:1px solid; min-width:0; }
-        .tile ha-icon { --mdc-icon-size: 20px; }
-        .tile img.ti { width: 30px; height: 30px; margin-bottom: -2px; }
-        .num { font-size: 22px; font-weight: 900; line-height: 1.1; }
-        .lbl { font-size: 9px; font-weight: 700; text-align:center; line-height:1.15; text-transform: uppercase; }
-        .item { display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid var(--divider-color, rgba(127,127,127,.2)); }
-        .item:last-child { border-bottom: none; }
-        .dot { flex:0 0 34px; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:1px solid transparent; box-sizing:border-box; }
-        .dot ha-icon { --mdc-icon-size: 17px; }
-        .dot img.di { width: 28px; height: 28px; }
-        .side { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
-        .shop { display:inline-flex; align-items:center; gap:3px; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.02em; border:1px solid; border-radius:8px; padding:1px 6px 1px 3px; line-height:14px; white-space:nowrap; }
-        .shop img { width:14px; height:14px; }
-        .stall { font-size:11px; font-weight:700; color:#F87171; margin-top:3px; }
-        .body { flex:1 1 auto; min-width:0; }
-        .name { font-size:13px; font-weight:700; color: var(--primary-text-color); line-height:1.3; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-        .meta { font-size:10px; color: var(--secondary-text-color); margin-top:2px; overflow-wrap:anywhere; }
-        .mono { font-family: monospace; }
-        .ev { font-size:12px; font-weight:700; margin-top:5px; line-height:1.3; overflow-wrap:anywhere; }
-        .ev ha-icon { --mdc-icon-size: 12px; vertical-align:-1px; margin-right:3px; }
-        .muted { color: var(--secondary-text-color); font-weight: 400; }
-        .bar { display:flex; gap:4px; margin-top:7px; }
-        .seg { flex:1 1 0; height:5px; border-radius:3px; }
-        .labels { display:flex; gap:4px; margin-top:3px; }
-        .labels span { flex:1 1 0; min-width:0; font-size:9px; font-weight:700; white-space:nowrap; }
-        .chip { flex:0 0 auto; font-size:9px; font-weight:700; border:1px solid; border-radius:8px; padding:2px 7px; white-space:nowrap; text-transform:uppercase; }
-        .histtoggle { font-size:10px; color: var(--secondary-text-color); margin-top:6px; cursor:pointer; user-select:none; }
-        .hist { margin-top:3px; padding-left:6px; border-left:2px solid var(--divider-color, rgba(127,127,127,.25)); }
-        .hrow { display:flex; gap:8px; font-size:10px; line-height:1.35; padding:2px 0; color: var(--secondary-text-color); }
-        .hrow.first { color: var(--primary-text-color); }
-        .ht { flex:0 0 74px; white-space:nowrap; }
-        .warn { font-size:11px; color:#f9a825; margin-top:10px; }
-        .empty { font-size:12px; color: var(--secondary-text-color); padding: 14px 0 2px; }
-        .list { margin-top: 8px; }
-      </style>
+      <style>${KURIR_CSS}</style>
       <ha-card>
         <div class="head">${this._ico("01_orders_box", "mdi:truck-fast", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div></div>
         <div class="tiles">${tiles}</div>
@@ -556,8 +728,8 @@ if (!customElements.get("kurir-card")) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: "kurir-card",
-    name: "Kurir parcel card",
-    description: "Live parcel tracking from the Kurir integration (Flash Express, Shopee Express, AliExpress/Cainiao).",
+    name: "Kurir card",
+    description: "Live parcel and order tracking from the Kurir integration (Lazada, Shopee, AliExpress; Flash Express, Shopee Express, Cainiao). Use view: orders for orders.",
     preview: false,
     documentationURL: "https://github.com/mb26-dev/ha-kurir",
   });
