@@ -198,6 +198,26 @@ class OrderBook:
                 changed.append((order, previous))
         return changed
 
+    def rename_items(self, update: OrderUpdate) -> bool:
+        """Put AI names on known items; nothing else changes. True when a name changed."""
+        changed = False
+        for number in update.order_numbers:
+            order = self.orders.get(order_key(update.shop, number))
+            if order is None:
+                continue
+            for new in update.items:
+                if not new.name or not new.name_original or new.name == new.name_original:
+                    continue
+                known = _same_item(order.items, new)
+                if known is not None and known.name != new.name:
+                    known.name, known.name_original = new.name, new.name_original
+                    changed = True
+        return changed
+
+    def remove(self, shop: str, order_number: str) -> bool:
+        """Forget an order (a wrong one, e.g. a checkout number that is no order). True when it existed."""
+        return self.orders.pop(order_key(shop, order_number.strip()), None) is not None
+
     def apply_parcel_state(self, tracking_number: str, parcel_state: str, now: str) -> list[tuple[Order, str]]:
         """A parcel changed status (courier, eTrackings, app timeline)."""
         tn = normalize_tracking_number(tracking_number)

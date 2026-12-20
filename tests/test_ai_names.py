@@ -51,3 +51,41 @@ class AiNamesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NameRepairTest(unittest.TestCase):
+    """Orders already in the book with Thai/Chinese names (import, app) get English names later."""
+
+    def _book(self):
+        book = orders.OrderBook()
+        book.apply(orders.OrderUpdate(shop="lazada", order_numbers=["1138441960596610"], state="delivered", source="import",
+                                      time="2026-12-10T08:00:00+07:00", items=[orders.OrderItem("Bosch เครื่องชาร์จแบตเตอรี่ รุ่น C70-B")]),
+                   "2026-12-10T08:00:00+07:00")
+        book.apply(orders.OrderUpdate(shop="lazada", order_numbers=["1134287220096610"], state="shipped", source="mail",
+                                      time="2026-12-10T08:00:00+07:00", items=[orders.OrderItem("Nano Waterproof Box")]),
+                   "2026-12-10T08:00:00+07:00")
+        return book
+
+    def test_naming_requests_only_for_unreadable_orders(self):
+        reqs = ai.naming_requests(self._book().orders.values())
+        self.assertEqual([r.order_numbers for r in reqs], [["1138441960596610"]])
+        self.assertEqual(reqs[0].items[0].name_original, "Bosch เครื่องชาร์จแบตเตอรี่ รุ่น C70-B")
+        self.assertEqual(reqs[0].state, "")
+        self.assertEqual(reqs[0].source, "")
+
+    def test_rename_items_changes_only_names(self):
+        book = self._book()
+        order = book.orders[orders.order_key("lazada", "1138441960596610")]
+        before = (order.state, order.state_since, order.last_activity, list(order.sources), order.closed_at)
+        req = ai.naming_requests(book.orders.values())[0]
+        named = ai.apply_ai_result(req, '{"items": ["Bosch C70-B battery charger"]}')
+        self.assertTrue(book.rename_items(named))
+        self.assertEqual(order.items[0].name, "Bosch C70-B battery charger")
+        self.assertEqual(order.items[0].name_original, "Bosch เครื่องชาร์จแบตเตอรี่ รุ่น C70-B")
+        self.assertEqual((order.state, order.state_since, order.last_activity, list(order.sources), order.closed_at), before)
+        self.assertEqual(ai.naming_requests(book.orders.values()), [])
+
+    def test_rename_items_unchanged_answer_is_no_change(self):
+        book = self._book()
+        req = ai.naming_requests(book.orders.values())[0]
+        self.assertFalse(book.rename_items(req))

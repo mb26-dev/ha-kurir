@@ -10,9 +10,9 @@ import dataclasses
 import json
 import logging
 import re
-from typing import Any
+from typing import Any, Iterable
 
-from .orders import OrderItem, OrderUpdate
+from .orders import Order, OrderItem, OrderUpdate
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +33,20 @@ def readable_names(items: list[OrderItem]) -> bool:
 def needs_ai(update: OrderUpdate) -> bool:
     """Only for updates with an order number whose items are missing or not in Latin script."""
     return bool(update.order_numbers) and not readable_names(update.items)
+
+
+def naming_requests(orders: Iterable[Order]) -> list[OrderUpdate]:
+    """One name-only request per stored order that still has items in a non-Latin script.
+
+    Covers names that came in without the AI (import, companion app). The requests carry no
+    state and no source; apply the AI answer with OrderBook.rename_items.
+    """
+    out: list[OrderUpdate] = []
+    for order in orders:
+        items = [OrderItem(name=i.name, name_original=i.name_original or i.name) for i in order.items if _non_latin(i.name)]
+        if items:
+            out.append(OrderUpdate(shop=order.shop, order_numbers=[order.order_number], items=items))
+    return out
 
 
 def build_prompt(items: list[OrderItem], text: str) -> str:

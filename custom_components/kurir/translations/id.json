@@ -285,6 +285,20 @@
           "description": "Permintaan yang sudah terpakai di periode ini, seperti tampil di etrackings.com."
         }
       }
+    },
+    "remove_order": {
+      "name": "Hapus pesanan",
+      "description": "Menghapus pesanan yang salah (misalnya nomor checkout yang bukan pesanan nyata).",
+      "fields": {
+        "shop": {
+          "name": "Toko",
+          "description": "Toko pesanan."
+        },
+        "order_number": {
+          "name": "Nomor pesanan",
+          "description": "Nomor pesanan seperti yang ditampilkan Kurir."
+        }
+      }
     }
   },
   "issues": {

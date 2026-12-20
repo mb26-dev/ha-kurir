@@ -147,3 +147,13 @@ class ImportedItemsTest(unittest.TestCase):
         book.apply(upd(state="in_transit", source="import", items=[OrderItem(name="Slow fuse")]), T0)
         book.apply(upd(state="delivered", source="mail"), T1)
         self.assertEqual([i.name for i in book.orders["lazada:1134287220096610"].items], ["Slow fuse"])
+
+
+class RemoveOrderTest(unittest.TestCase):
+    def test_remove_forgets_only_that_order(self):
+        book = OrderBook()
+        book.apply(upd(shop="aliexpress", order_numbers=["3078441496086831"], state="ordered"), T0)
+        book.apply(upd(shop="aliexpress", order_numbers=["3078441496026831"], state="shipped"), T0)
+        self.assertTrue(book.remove("aliexpress", " 3078441496086831 "))
+        self.assertEqual([o.order_number for o in book.orders.values()], ["3078441496026831"])
+        self.assertFalse(book.remove("aliexpress", "3078441496086831"))

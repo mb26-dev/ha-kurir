@@ -285,6 +285,20 @@
           "description": "Permintaan yang telah digunakan dalam tempoh ini, seperti dipaparkan di etrackings.com."
         }
       }
+    },
+    "remove_order": {
+      "name": "Buang pesanan",
+      "description": "Membuang pesanan yang salah (contohnya nombor checkout yang bukan pesanan sebenar).",
+      "fields": {
+        "shop": {
+          "name": "Kedai",
+          "description": "Kedai pesanan."
+        },
+        "order_number": {
+          "name": "Nombor pesanan",
+          "description": "Nombor pesanan seperti yang dipaparkan Kurir."
+        }
+      }
     }
   },
   "issues": {

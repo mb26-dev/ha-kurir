@@ -285,6 +285,20 @@
           "description": "Bisher verbrauchte Abfragen in diesem Zeitraum, wie auf etrackings.com angezeigt."
         }
       }
+    },
+    "remove_order": {
+      "name": "Bestellung entfernen",
+      "description": "Vergisst eine falsche Bestellung (z. B. eine Checkout-Nummer, die keine echte Bestellung ist).",
+      "fields": {
+        "shop": {
+          "name": "Shop",
+          "description": "Shop der Bestellung."
+        },
+        "order_number": {
+          "name": "Bestellnummer",
+          "description": "Die Bestellnummer, wie Kurir sie anzeigt."
+        }
+      }
     }
   },
   "issues": {

@@ -285,6 +285,20 @@
           "description": "Requests used so far in this quota period, as shown on etrackings.com."
         }
       }
+    },
+    "remove_order": {
+      "name": "Remove order",
+      "description": "Forgets an order that is wrong (for example a checkout number that is no real order).",
+      "fields": {
+        "shop": {
+          "name": "Shop",
+          "description": "Shop of the order."
+        },
+        "order_number": {
+          "name": "Order number",
+          "description": "The order number as Kurir shows it."
+        }
+      }
     }
   },
   "issues": {

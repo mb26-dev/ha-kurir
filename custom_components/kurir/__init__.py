@@ -93,6 +93,7 @@ IMPORT_SCHEMA = vol.Schema(
         vol.Optional(ATTR_SHOP, default=""): vol.Any("", vol.In(SHOPS)),
     }
 )
+REMOVE_ORDER_SCHEMA = vol.Schema({vol.Required("shop"): vol.In(["lazada", "shopee", "aliexpress"]), vol.Required("order_number"): cv.string})
 IMPORT_ORDERS_SCHEMA = vol.Schema({vol.Required("orders"): vol.All(cv.ensure_list, [dict])})
 USAGE_SCHEMA = vol.Schema({vol.Required(ATTR_USED): vol.All(vol.Coerce(int), vol.Range(min=0, max=100000))})
 
@@ -187,6 +188,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(
         DOMAIN, "import_orders", import_orders, schema=IMPORT_ORDERS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
+    async def remove_order(call: ServiceCall) -> None:
+        """Forget a wrong order."""
+        if not await _coordinator(hass).async_remove_order(call.data["shop"], call.data["order_number"]):
+            raise HomeAssistantError(f"Kurir knows no {call.data['shop']} order {call.data['order_number']}")
+
+    hass.services.async_register(DOMAIN, "remove_order", remove_order, schema=REMOVE_ORDER_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_SET_ETRACKINGS_USAGE, set_etrackings_usage, schema=USAGE_SCHEMA)
     return True
 
@@ -206,6 +213,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KurirConfigEntry) -> boo
     for unsub in coordinator.companion.async_start():
         entry.async_on_unload(unsub)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    entry.async_create_background_task(hass, coordinator.async_name_items(), "kurir_name_items")
     return True
 
 

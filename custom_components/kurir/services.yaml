@@ -112,3 +112,18 @@ set_etrackings_usage:
           min: 0
           max: 10000
           mode: box
+remove_order:
+  fields:
+    shop:
+      required: true
+      selector:
+        select:
+          options:
+            - "lazada"
+            - "shopee"
+            - "aliexpress"
+    order_number:
+      required: true
+      example: "3078441496086831"
+      selector:
+        text:

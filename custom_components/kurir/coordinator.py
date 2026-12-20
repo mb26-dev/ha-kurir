@@ -30,9 +30,11 @@ from .carriers import (
     spx_country,
 )
 from .notify_orders import EVENT_ORDER_STUCK
+from .ai_names import async_translate, naming_requests
 from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_rows
 from .quota import quota_period_end, quota_period_start
 from .const import (
+    CONF_AI_TASK,
     CONF_STUCK_DAYS,
     STUCK_DAYS,
     CAINIAO_MAX_BATCH,
@@ -97,6 +99,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.last_errors: list[str] = []
         self._removal_listeners: list[Any] = []
         self.orders = OrderBook()
+        self._naming = False
+        self._named: set[str] = set()
         self.mail_poller: Any = None
         self.companion: Any = None
         self._stuck_sent: set[str] = set()
@@ -547,7 +551,41 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.async_update_listeners()
         if added:
             await self.async_request_refresh()
+        self.hass.async_create_task(self.async_name_items())
         return changed
+
+    async def async_remove_order(self, shop: str, order_number: str) -> bool:
+        """Forget a wrong order. True when it was there."""
+        if not self.orders.remove(shop, order_number):
+            return False
+        await self._async_save()
+        self.async_update_listeners()
+        return True
+
+    async def async_name_items(self) -> None:
+        """Give stored items without a readable name (import, companion app) an English name.
+
+        Only when an AI task entity is set. Each order is asked once per run of Home Assistant,
+        so a failing or unhelpful AI is not asked again and again.
+        """
+        entity_id = self.config_entry.options.get(CONF_AI_TASK) or ""
+        if not entity_id or self._naming:
+            return
+        self._naming = True
+        try:
+            renamed = False
+            for request in naming_requests(self.orders.orders.values()):
+                key = f"{request.shop}:{request.order_numbers[0]}"
+                if key in self._named:
+                    continue
+                self._named.add(key)
+                named = await async_translate(self.hass, entity_id, request, "")
+                renamed = self.orders.rename_items(named) or renamed
+            if renamed:
+                await self._async_save()
+                self.async_update_listeners()
+        finally:
+            self._naming = False
 
     def _on_parcel_status(self, tracking_number: str, status: str) -> None:
         now = dt_util.now().isoformat()

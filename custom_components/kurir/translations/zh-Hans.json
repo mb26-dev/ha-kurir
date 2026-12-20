@@ -285,6 +285,20 @@
           "description": "本周期内已使用的查询次数，以 etrackings.com 显示为准。"
         }
       }
+    },
+    "remove_order": {
+      "name": "删除订单",
+      "description": "删除错误的订单（例如并非真实订单的结账编号）。",
+      "fields": {
+        "shop": {
+          "name": "商店",
+          "description": "订单所属商店。"
+        },
+        "order_number": {
+          "name": "订单号",
+          "description": "Kurir 显示的订单号。"
+        }
+      }
     }
   },
   "issues": {

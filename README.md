@@ -8,7 +8,7 @@ Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) �
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b3"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b4"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -188,6 +188,21 @@ data:
       tracking_numbers: ["TH65019G0QHE2H0"]
 ```
 
+### Remove a wrong order
+
+If an order shows up that is no real order (for example a checkout number), remove it:
+
+```yaml
+action: kurir.remove_order
+data:
+  shop: aliexpress
+  order_number: "3078441496086831"
+```
+
+### Item names in your language
+
+With an AI task entity set under **Configure → Item names (AI)**, Kurir gives items with Thai, Chinese or other non-Latin names a short English name – also for orders that came from the companion app or an import. Order numbers, tracking numbers and states never come from the AI.
+
 ### Help Kurir learn your country's mails
 
 Kurir knows the mails of Lazada, Shopee and AliExpress in Thailand in detail and recognises the others by their shop domain and common English phrases. If a mail of your country is not understood, open an issue and attach the mail **with your name, address, phone number and links removed** – the order number and the status sentence are what Kurir needs.
@@ -334,6 +349,7 @@ shop_paths:             # tap an order to open a view with the details of its sh
   shopee: /lovelace/orders-shopee
 shops: [lazada, shopee, aliexpress]
 show_history: true
+back_path: /lovelace/default_view   # in a subview: big back button in the card header
 ```
 
 Parcels:

@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b3";
+const KURIR_CARD_VERSION = "1.0.0b4";
 
 // UI texts and courier event names per language. English is the source; the
 // events are the English names produced by the integration (carriers.py).
@@ -537,6 +537,8 @@ class KurirCard extends HTMLElement {
       return;
     }
 
+    // A subview with the full list gets a big back button in the card itself.
+    const back = this._path(cfg.back_path);
     const items = orders
       .map((o) => {
         const [lookKey, step] = KURIR_ORDER_LOOK[o.state] || ["unknown", 1];
@@ -603,13 +605,18 @@ class KurirCard extends HTMLElement {
       .join("");
 
     root.innerHTML = `
-      <style>${KURIR_CSS}</style>
+      <style>${KURIR_CSS}
+        .kback { display:flex; align-items:center; justify-content:center; width:40px; height:40px; margin-right:4px; flex:none; border-radius:12px; cursor:pointer; color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); border:1px solid color-mix(in srgb, var(--primary-color) 45%, transparent); }
+        .kback ha-icon { --mdc-icon-size:24px; }
+      </style>
       <ha-card>
-        <div class="head">${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div></div>
+        <div class="head">${back ? `<div class="kback" data-back="${kurirEsc(back)}" role="button" aria-label="back"><ha-icon icon="mdi:arrow-left"></ha-icon></div>` : ""}${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div></div>
         <div class="tiles">${tiles}</div>
         <div class="list">${items || `<div class="empty">${kurirEsc(O.empty)}</div>`}</div>
       </ha-card>`;
 
+    const backEl = root.querySelector(".kback");
+    if (backEl) backEl.addEventListener("click", () => this._go(back));
     root.querySelectorAll(".histtoggle").forEach((el) =>
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -649,13 +656,14 @@ class KurirCard extends HTMLElement {
       [n(["out_for_delivery", "failed_attempt"]), KURIR_LOOK.out_for_delivery.c, O.pipe[2]],
       [today.length, KURIR_LOOK.delivered.c, O.pipe[3]],
     ];
-    const sumP = pipe.reduce((a, p) => a + p[0], 0) || 1;
+    // Pipeline stepper (design by Gemini): track with one node per stage, big number, small label.
+    const kinds = ["ordered", "transit", "delivery", "done"];
+    const labels = [O.pipe[0], O.pipe[1], O.pipe[2], O.today];
     const bar = pipe
-      .filter((p) => p[0] > 0)
-      .map((p) => `<div class="pseg" style="flex:${Math.max(p[0] / sumP, 0.12)};background:${p[1]}"><b>${p[0]}</b></div>`)
-      .join("");
-    const legend = pipe
-      .map((p) => `<span style="opacity:${p[0] ? 1 : 0.4}"><i style="background:${p[1]}"></i>${kurirEsc(p[2])} <b>${p[0]}</b></span>`)
+      .map((p, i) => {
+        const lines = (i > 0 ? `<span class="kp-line kp-line--left"></span>` : "") + (i < 3 ? `<span class="kp-line kp-line--right"></span>` : "");
+        return `<div class="kp-stage kp-stage--${kinds[i]}${p[0] ? "" : " kp-stage--zero"}"><div class="kp-track">${lines}<span class="kp-node"></span></div><span class="kp-value">${p[0]}</span><span class="kp-label">${kurirEsc(labels[i])}</span></div>`;
+      })
       .join("");
     const rank = (o) => (o.state === "failed_attempt" ? 0 : o.state === "out_for_delivery" ? 1 : o.stuck ? 2 : 3);
     const focus = open
@@ -695,12 +703,28 @@ class KurirCard extends HTMLElement {
         .head.k { margin-bottom: 10px; }
         .kopen { margin-left:auto; font-size:13px; font-weight:800; color: var(--primary-text-color); white-space:nowrap; }
         .kopen span { font-weight:600; color: var(--secondary-text-color); font-size:11px; }
-        .pbar { display:flex; gap:3px; height:20px; border-radius:6px; overflow:hidden; }
-        .pseg { display:flex; align-items:center; justify-content:center; min-width:22px; }
-        .pseg b { font-size:11px; font-weight:900; color:#111; }
-        .plegend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:10px; color: var(--secondary-text-color); }
-        .plegend i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:0; }
-        .plegend b { color: var(--primary-text-color); }
+        .kp-pipeline { display:grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; align-items:start; width:100%; padding:10px 6px 8px; background: rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.075); border-radius:12px; font-family: inherit; box-sizing:border-box; }
+        .kp-stage { display:block; position:relative; text-align:center; min-width:0; }
+        .kp-stage--ordered { --kp-color: var(--kc-ordered); }
+        .kp-stage--transit { --kp-color: var(--kc-transit); }
+        .kp-stage--delivery { --kp-color: var(--kc-delivery); }
+        .kp-stage--done { --kp-color: var(--kc-done); }
+        .kp-track { position:relative; width:100%; height:12px; margin-bottom:6px; }
+        .kp-line { position:absolute; top:5px; height:1.5px; background: rgba(255,255,255,0.12); z-index:1; }
+        .kp-line--left { left:0; width:50%; }
+        .kp-line--right { left:50%; width:50%; }
+        .kp-stage--ordered .kp-line--right { background: linear-gradient(90deg, color-mix(in srgb, var(--kc-ordered) 48%, transparent), color-mix(in srgb, var(--kc-transit) 38%, transparent)); }
+        .kp-stage--transit .kp-line--left { background: color-mix(in srgb, var(--kc-transit) 38%, transparent); }
+        .kp-stage--transit .kp-line--right { background: linear-gradient(90deg, color-mix(in srgb, var(--kc-transit) 48%, transparent), color-mix(in srgb, var(--kc-delivery) 38%, transparent)); }
+        .kp-stage--delivery .kp-line--left { background: color-mix(in srgb, var(--kc-delivery) 38%, transparent); }
+        .kp-stage--delivery .kp-line--right { background: linear-gradient(90deg, color-mix(in srgb, var(--kc-delivery) 28%, transparent), rgba(255,255,255,0.08)); }
+        .kp-stage--done .kp-line--left { background: rgba(255,255,255,0.08); }
+        .kp-node { position:absolute; top:2px; left:50%; margin-left:-4px; width:8px; height:8px; border-radius:50%; background: var(--kp-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kp-color) 18%, transparent), 0 0 8px color-mix(in srgb, var(--kp-color) 42%, transparent); z-index:2; box-sizing:border-box; }
+        .kp-stage--zero .kp-node { background:#1c1c1c; border:1.5px solid color-mix(in srgb, var(--kp-color) 40%, transparent); box-shadow:none; }
+        .kp-value { display:block; font-size:19px; font-weight:600; line-height:1.1; letter-spacing:-0.02em; font-variant-numeric: tabular-nums; color:#f4f4f5; margin-bottom:3px; }
+        .kp-stage--zero .kp-value { color: rgba(255,255,255,0.28); }
+        .kp-label { display:block; font-size:10px; font-weight:500; line-height:1.15; letter-spacing:0.01em; color: rgba(255,255,255,0.62); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .kp-stage--zero .kp-label { color: rgba(255,255,255,0.28); }
         .ktitle { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color: var(--secondary-text-color); margin:12px 0 4px; }
         .frow { display:grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items:center; gap:8px; padding:5px 8px; margin-top:4px; border-radius:10px; background: color-mix(in srgb, var(--fc) 10%, transparent); border:1px solid color-mix(in srgb, var(--fc) 35%, transparent); }
         .frow img.fdi { width:22px; height:22px; } .frow ha-icon { --mdc-icon-size:16px; color: var(--fc); }
@@ -717,8 +741,7 @@ class KurirCard extends HTMLElement {
       </style>
       <ha-card>
         <div class="head k">${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div><div class="kopen">${open.length} <span>${kurirEsc(O.open)}</span></div></div>
-        <div class="pbar">${bar}</div>
-        <div class="plegend">${legend}</div>
+        <div class="kp-pipeline" role="group" aria-label="${kurirEsc(title)}" style="--kc-ordered:${pipe[0][1]};--kc-transit:${pipe[1][1]};--kc-delivery:${pipe[2][1]};--kc-done:${pipe[3][1]}">${bar}</div>
         <div class="ktitle">${kurirEsc(O.attention)}</div>
         ${focusHtml}
         <div class="schips">${chips}</div>

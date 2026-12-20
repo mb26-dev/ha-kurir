@@ -285,6 +285,20 @@
           "description": "Số truy vấn đã dùng trong kỳ này, như hiển thị trên etrackings.com."
         }
       }
+    },
+    "remove_order": {
+      "name": "Xóa đơn hàng",
+      "description": "Xóa một đơn hàng sai (ví dụ số thanh toán không phải đơn hàng thật).",
+      "fields": {
+        "shop": {
+          "name": "Cửa hàng",
+          "description": "Cửa hàng của đơn hàng."
+        },
+        "order_number": {
+          "name": "Mã đơn hàng",
+          "description": "Mã đơn hàng như Kurir hiển thị."
+        }
+      }
     }
   },
   "issues": {
