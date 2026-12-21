@@ -147,3 +147,31 @@ class ToShipTest(unittest.TestCase):
 
     def test_card_item_skips_prices_quantities_and_labels(self):
         self.assertEqual(comp.card_item("Shop | Mall | x2 | ฿99 | To receive | Order Total: ฿99"), "")
+
+
+class PushSyncTest(unittest.TestCase):
+    """Only order pushes start a sync, and never at night (the app wakes the tablet for it)."""
+
+    ORDER = comp.OrderUpdate(shop="shopee", order_numbers=["261220DSCAWYUV"], state="shipped", source="push", time=NOW)
+    PARCEL = comp.OrderUpdate(shop="shopee", state="out_for_delivery", source="push", time=NOW, tracking_numbers=["TH123"])
+
+    def test_ad_push_starts_no_sync(self):
+        self.assertEqual(comp.push_sync(None, "คูปองส่วนลดสูงสุด 10,000.-* เก็บแล้วช้อปเลย", 20), (False, False))
+
+    def test_known_order_push_starts_short_sync(self):
+        self.assertEqual(comp.push_sync(self.ORDER, "Your order 261220DSCAWYUV has been shipped", 10), (True, False))
+
+    def test_unknown_order_push_starts_full_sync(self):
+        self.assertEqual(comp.push_sync(None, "Payment confirmed for order 261222ABCDEFGH", 10), (True, True))
+
+    def test_no_sync_at_night(self):
+        for hour in (22, 23, 0, 3, 6):
+            self.assertEqual(comp.push_sync(self.ORDER, "shipped", hour), (False, False))
+
+    def test_parcel_push_starts_short_sync(self):
+        self.assertEqual(comp.push_sync(self.PARCEL, "Parcel TH123 is out for delivery", 9), (True, False))
+
+
+class PushSyncWordsTest(unittest.TestCase):
+    def test_long_words_are_no_order_number(self):
+        self.assertEqual(comp.push_sync(None, "CONGRATULATIONS! MEGASALEWEEKEND starts now", 12), (False, False))

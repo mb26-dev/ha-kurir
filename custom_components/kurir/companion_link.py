@@ -10,7 +10,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .companion import DISCOVER_HOURS, ORDER_TO_PARCEL, SYNC_HOURS_ALL, companion_to_updates, open_items, push_to_update, sync_command
+from .companion import DISCOVER_HOURS, ORDER_TO_PARCEL, SYNC_HOURS_ALL, companion_to_updates, open_items, push_sync, push_to_update, sync_command
 from .notify_orders import EVENT_SOURCE_FAILED
 
 if TYPE_CHECKING:
@@ -77,6 +77,9 @@ class CompanionLink:
         shop = str(data.get("shop") or "")
         if shop not in APP_SHOPS:
             return
+        if data.get("audio_after_sync"):
+            # The shop app kept playing after the sync and keeps the tablet awake: worth a look.
+            _LOGGER.warning("Kurir Companion: the %s app still played audio after a sync; tablet log: %s", shop, " / ".join(map(str, (data.get("log") or [])[-8:])))
         if data.get("ok") is False:
             if not data.get("skipped"):
                 self.fails[shop] += 1
@@ -124,7 +127,7 @@ class CompanionLink:
                 source="Shop push",
                 shop=shop,
             )
+        wanted, full = push_sync(update, f"{data.get('title') or ''}\n{text}", dt_util.now().hour)
         last = self.last_request.get(shop)
-        if last is None or dt_util.utcnow() - last > PUSH_SYNC_GAP:
-            # A push about an order Kurir does not know yet means a new order: read the whole list.
-            self.request_sync(shop, discover=not (update and update.order_numbers))
+        if wanted and (last is None or dt_util.utcnow() - last > PUSH_SYNC_GAP):
+            self.request_sync(shop, discover=full)

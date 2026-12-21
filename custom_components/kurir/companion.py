@@ -209,3 +209,20 @@ def sync_command(shop: str, items: list[str], discover: bool, stamp: str) -> dic
     else:
         cmd["open_items"] = items
     return cmd
+
+
+def push_sync(update: OrderUpdate | None, text: str, hour: int) -> tuple[bool, bool]:
+    """Whether a shop push should start a sync, and whether a full one.
+
+    Ads and coupons start nothing, and nothing at night: the app wakes the tablet for every sync.
+    A push about a known order or parcel starts a short sync; a push that names an order state or an
+    order number Kurir does not know yet starts a full sync, which finds new orders.
+    """
+    if hour not in SYNC_HOURS_ALL:
+        return False, False
+    if update is not None:
+        return True, False
+    numbers = [n for n in _NUMBER.findall((text or "").upper()) if any(c.isdigit() for c in n)]
+    if classify(text) or numbers:
+        return True, True
+    return False, False
