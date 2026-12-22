@@ -157,3 +157,29 @@ class RemoveOrderTest(unittest.TestCase):
         self.assertTrue(book.remove("aliexpress", " 3078441496086831 "))
         self.assertEqual([o.order_number for o in book.orders.values()], ["3078441496026831"])
         self.assertFalse(book.remove("aliexpress", "3078441496086831"))
+
+
+class TrackingOnlyUpdateTest(unittest.TestCase):
+    """AliExpress names only the package in its mails ("Package 864978378784 is out for delivery")."""
+
+    def _book(self):
+        book = OrderBook()
+        for number in ("3078441496026831", "3078441496046831"):
+            book.apply(upd(shop="aliexpress", order_numbers=[number], state="in_transit", source="import",
+                           tracking_numbers=["864978378784"]), T0)
+        book.apply(upd(shop="aliexpress", order_numbers=["3078330114566831"], state="in_transit", source="import",
+                       tracking_numbers=["864975218811"]), T0)
+        return book
+
+    def test_package_mail_moves_every_order_of_that_parcel(self):
+        book = self._book()
+        changed = book.apply(upd(shop="aliexpress", order_numbers=[], state="out_for_delivery", source="mail",
+                                 tracking_numbers=["864978378784"]), T1)
+        self.assertEqual(sorted(o.order_number for o, _ in changed), ["3078441496026831", "3078441496046831"])
+        self.assertEqual(book.orders["aliexpress:3078330114566831"].state, "in_transit")
+
+    def test_unknown_package_creates_nothing(self):
+        book = self._book()
+        self.assertEqual(book.apply(upd(shop="aliexpress", order_numbers=[], state="delivered", source="mail",
+                                        tracking_numbers=["999999999999"]), T1), [])
+        self.assertEqual(len(book.orders), 3)

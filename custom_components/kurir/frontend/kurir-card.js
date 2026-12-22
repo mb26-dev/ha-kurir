@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b11";
+const KURIR_CARD_VERSION = "1.0.0b12";
 const KURIR_RETURN = "kurir-card-return";
 
 // UI texts and courier event names per language. English is the source; the

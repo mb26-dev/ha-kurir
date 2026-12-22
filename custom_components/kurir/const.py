@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "kurir"
 NAME: Final = "Kurir"
-VERSION: Final = "1.0.0b11"
+VERSION: Final = "1.0.0b12"
 
 CONF_COUNTRY: Final = "country"
 CONF_ETRACKINGS_KEY: Final = "etrackings_api_key"

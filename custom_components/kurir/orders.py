@@ -179,7 +179,13 @@ class OrderBook:
         """Apply a source update. Returns (order, previous_state) for new orders and state changes."""
         changed: list[tuple[Order, str]] = []
         when = update.time or now
-        for number in dict.fromkeys(n.strip() for n in update.order_numbers if n and n.strip()):
+        numbers = [n.strip() for n in update.order_numbers if n and n.strip()]
+        if not numbers and update.tracking_numbers:
+            # A mail that names only the package (AliExpress: "Package 8649... is out for delivery")
+            # moves the known orders of that parcel; it never creates an order.
+            tns = {normalize_tracking_number(t) for t in update.tracking_numbers}
+            numbers = [o.order_number for o in self.orders.values() if o.shop == update.shop and tns & set(o.parcels)]
+        for number in dict.fromkeys(numbers):
             key = order_key(update.shop, number)
             order = self.orders.get(key)
             created = order is None
