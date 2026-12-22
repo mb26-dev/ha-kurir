@@ -101,7 +101,8 @@ class MailboxFetcher:
 
     def _search(self, client: Any, days: int, today: datetime.date) -> list[str]:
         if self.is_gmail:
-            query = f'"-label:{gmail_label_query(self.config.done_label)} newer_than:{days}d"'
+            # Only shop mails, so that an inbox folder can be read too without labelling every mail.
+            query = f'"{{from:lazada from:shopee from:aliexpress}} -label:{gmail_label_query(self.config.done_label)} newer_than:{days}d"'
             typ, data = client.uid("SEARCH", "X-GM-RAW", query)
         else:
             since = (today - datetime.timedelta(days=days)).strftime("%d-%b-%Y")

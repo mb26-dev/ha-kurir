@@ -8,7 +8,7 @@ Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) �
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b10"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b11"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -144,7 +144,7 @@ During setup (or later under **Settings → Devices & services → Kurir → Con
 3. **Folders** – pick every folder or Gmail label that holds shop mails, e.g. `INBOX`, `Shopping/Lazada`, `Shopping/Shopee`. Several folders and several mailboxes work side by side; a mail found in two folders is read once.
 4. **First run** – read the shop mails of the last 30 days, or only new ones.
 
-Kurir checks every mailbox once a minute (at most 25 new mails per folder and run). It only reads the mails and marks the ones it has handled: the Gmail label **`Kurir/Processed`** or, on other servers, the IMAP keyword **`$KurirDone`**. Remove the label to make Kurir read a mail again. Mail bodies are never stored.
+Kurir checks every mailbox once a minute (at most 25 new mails per folder and run). It only reads the mails and marks the ones it has handled: the Gmail label **`Kurir/Processed`** or, on other servers, the IMAP keyword **`$KurirDone`**. On Gmail Kurir only looks at mails from Lazada, Shopee and AliExpress, so `INBOX` can be one of the folders without other mails getting the label. Remove the label to make Kurir read a mail again. Mail bodies are never stored.
 
 ### Order states
 

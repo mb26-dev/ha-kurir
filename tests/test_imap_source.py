@@ -71,7 +71,10 @@ class ImapTest(unittest.TestCase):
         fake = FakeImap({"Privat/Delivery": {}})
         fetcher(fake).fetch_pending(today=TODAY)
         search = [c for c in fake.log if c[0] == "SEARCH"][0]
-        self.assertEqual(search[2:], ("X-GM-RAW", '"-label:kurir-processed newer_than:30d"'))
+        # Only shop mails: an inbox folder must not get every mail labelled or block the queue.
+        self.assertEqual(
+            search[2:], ("X-GM-RAW", '"{from:lazada from:shopee from:aliexpress} -label:kurir-processed newer_than:30d"')
+        )
 
     def test_generic_search_uses_keyword(self):
         fake = FakeImap({"INBOX": {}}, gmail=False)
