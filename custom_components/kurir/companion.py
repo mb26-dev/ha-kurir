@@ -189,10 +189,10 @@ def open_items(book: OrderBook, shop: str) -> list[str]:
 
 
 # Hours (local time) in which the app may be asked to sync; no syncs at night, the app wakes the tablet.
-SYNC_HOURS_ALL = range(7, 22)
+SYNC_HOURS_ALL = range(7, 19)
 # Hours in which the app reads every card of the order list, so that new orders show up even when
 # no shop mail arrives (Shopee sends none for most orders).
-DISCOVER_HOURS = (8, 11, 14, 17, 20)
+DISCOVER_HOURS = (8, 10, 13, 16, 18)
 
 
 def sync_command(shop: str, items: list[str], discover: bool, stamp: str) -> dict[str, Any] | None:

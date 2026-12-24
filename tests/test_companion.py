@@ -165,7 +165,7 @@ class PushSyncTest(unittest.TestCase):
         self.assertEqual(comp.push_sync(None, "Payment confirmed for order 261222ABCDEFGH", 10), (True, True))
 
     def test_no_sync_at_night(self):
-        for hour in (22, 23, 0, 3, 6):
+        for hour in (19, 20, 22, 23, 0, 3, 6):
             self.assertEqual(comp.push_sync(self.ORDER, "shipped", hour), (False, False))
 
     def test_parcel_push_starts_short_sync(self):
@@ -175,3 +175,10 @@ class PushSyncTest(unittest.TestCase):
 class PushSyncWordsTest(unittest.TestCase):
     def test_long_words_are_no_order_number(self):
         self.assertEqual(comp.push_sync(None, "CONGRATULATIONS! MEGASALEWEEKEND starts now", 12), (False, False))
+
+
+class SyncWindowTest(unittest.TestCase):
+    def test_last_sync_hour_is_18(self):
+        self.assertEqual(max(comp.SYNC_HOURS_ALL), 18)
+        self.assertIn(18, comp.DISCOVER_HOURS)
+        self.assertTrue(all(7 <= h <= 18 for h in comp.DISCOVER_HOURS))
