@@ -103,6 +103,55 @@ class OpenItemsTest(unittest.TestCase):
         self.assertEqual(comp.open_items(book, "shopee"), ["Cable #ON:#2512190000ABCDE"])
 
 
+class LazadaOrderNumbersTest(unittest.TestCase):
+    """Real app data of 25 Dec 2026: every detail carries the order number."""
+
+    NOW = "2026-12-25T12:49:04+07:00"
+
+    def setUp(self):
+        self.updates, _ = comp.companion_to_updates(fixture("lazada_order_numbers_20261225.json"), self.NOW)
+        self.by_number = {u.order_numbers[0]: u for u in self.updates}
+
+    def test_every_order_gets_its_state(self):
+        self.assertEqual(
+            {n: u.state for n, u in self.by_number.items()},
+            {
+                "1144180592896610": "out_for_delivery",
+                "1144415573096610": "packed",
+                "1144424107096610": "in_transit",
+                "1143874713796610": "in_transit",
+            },
+        )
+
+    def test_times_carry_a_time_zone(self):
+        self.assertEqual(self.by_number["1144180592896610"].time, "2026-12-25T11:41:00+07:00")
+        self.assertEqual(self.by_number["1143874713796610"].time, self.NOW)
+
+    def test_names_are_the_product_only(self):
+        self.assertEqual(
+            self.by_number["1144180592896610"].items[0].name,
+            "O-Ring O-Ring Nbr 2.3 X 25.2-30 (5 Pieces) for Use in Various Applications",
+        )
+        self.assertEqual(comp.card_item("25 Dec-25 Dec Package is being sorted and will soon head on.Get by 28 Dec | "), "")
+
+    def test_seller_delivery_is_on_its_way_and_not_stuck(self):
+        o = mods["orders"]
+        book = o.OrderBook()
+        book.apply(o.OrderUpdate(shop="lazada", order_numbers=["1143874713796610"], state="ordered", source="mail",
+                                 time="2026-12-20T17:50:45+08:00", items=[o.OrderItem(name="Lamp socket")]), self.NOW)
+        order = book.orders["lazada:1143874713796610"]
+        self.assertTrue(book.stuck(order, self.NOW))
+        for u in self.updates:
+            book.apply(u, self.NOW)
+        self.assertEqual(order.state, "in_transit")
+        self.assertFalse(book.stuck(order, self.NOW))
+
+    def test_seller_delivery_without_a_status_counts_as_shipped(self):
+        data = {"shop": "lazada", "orders": [{"order_number": "1143874713796610", "list_entry": "",
+                "detail_text": "Seller handles the delivery for your order. Contact seller for more delivery details."}]}
+        self.assertEqual(comp.companion_to_updates(data, self.NOW)[0][0].state, "shipped")
+
+
 if __name__ == "__main__":
     unittest.main()
 

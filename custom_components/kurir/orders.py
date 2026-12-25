@@ -76,6 +76,7 @@ def state_from_parcels(parcel_states: list[str]) -> str | None:
 # Order book
 # --------------------------------------------------------------------------
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 
@@ -164,6 +165,18 @@ def _parse(value: str) -> datetime | None:
         return datetime.fromisoformat(value)
     except (TypeError, ValueError):
         return None
+
+
+def _age(value: str, now: str) -> timedelta | None:
+    """Time from value to now. A time without a zone counts as local (the zone of now)."""
+    then, cur = _parse(value), _parse(now)
+    if then is None or cur is None:
+        return None
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=cur.tzinfo)
+    elif cur.tzinfo is None:
+        cur = cur.replace(tzinfo=then.tzinfo)
+    return cur - then
 
 
 class OrderBook:
@@ -255,11 +268,11 @@ class OrderBook:
         """No news for longer than the shop's limit (never for closed orders)."""
         if order.state in ORDER_FINAL:
             return False
-        last, cur = _parse(order.last_activity or order.state_since), _parse(now)
-        if last is None or cur is None:
+        age = _age(order.last_activity or order.state_since, now)
+        if age is None:
             return False
         limit = (days or STUCK_DAYS).get(order.shop, 7)
-        return cur - last > timedelta(days=limit)
+        return age > timedelta(days=limit)
 
     # ------------------------------------------------------------- storage
 
@@ -285,7 +298,9 @@ class OrderBook:
         if update.items and update.source in SHOP_SOURCES - {"import"} and order.sources == ["import"]:
             # Names typed into another tracker give way to the shop's own item list.
             order.items = []
-        for item in update.items:
+        # The app only shows a shortened card: its name counts while the order has no items yet.
+        items = [] if update.source == "companion" and order.items else update.items
+        for item in items:
             if not item.name:
                 continue
             known = _same_item(order.items, item)
@@ -341,8 +356,40 @@ def migrate_store(data: dict | None) -> dict:
     data.setdefault("etrackings_usage", {"month": "", "count": 0})
     if not isinstance(data.get("order_book"), dict):
         data["order_book"] = {"orders": {}, "parcel_states": {}}
+    _clean_card_names(data)
     data["version"] = STORE_DATA_VERSION
     return data
+
+
+_CARD_PRODUCT = re.compile(r"^Product: (.+?)(?: / .*)?$")
+_CARD_EVENT = re.compile(r"^\d{1,2} [A-Z][a-z]{2}-\d{1,2} [A-Z][a-z]{2}\b")
+
+
+def _clean_card_names(data: dict) -> None:
+    """Remove raw Lazada card texts that 1.0.0b13 stored as item and parcel names."""
+
+    def raw(item: dict) -> bool:
+        return any(rx.match(str(item.get(k) or "")) for rx in (_CARD_PRODUCT, _CARD_EVENT) for k in ("name", "name_original"))
+
+    first: dict[str, str] = {}
+    for order in (data["order_book"].get("orders") or {}).values():
+        items = order.get("items") or []
+        clean = [i for i in items if not raw(i)]
+        if not clean:
+            for item in items:
+                m = _CARD_PRODUCT.match(str(item.get("name_original") or item.get("name") or ""))
+                if m:
+                    clean = [{**item, "name": m.group(1), "name_original": ""}]
+                    break
+        order["items"] = clean
+        if clean:
+            for tn in order.get("parcels") or []:
+                first.setdefault(tn, clean[0]["name"])
+    for tn, parcel in data["parcels"].items():
+        name = str(parcel.get("name") or "")
+        m = _CARD_PRODUCT.match(name)
+        if m or _CARD_EVENT.match(name):
+            parcel["name"] = first.get(tn) or (m.group(1) if m else tn)
 
 
 _URGENCY = {"failed_attempt": 0, "out_for_delivery": 1, "in_transit": 2, "shipped": 3, "packed": 4, "ordered": 5}
@@ -350,12 +397,11 @@ _URGENCY = {"failed_attempt": 0, "out_for_delivery": 1, "in_transit": 2, "shippe
 
 def order_rows(book: OrderBook, tracks: dict, now: str, keep_days: int, stuck_days: dict | None) -> list[dict]:
     """Orders for the sensor and the card: open ones and those closed within keep_days (0 = all)."""
-    cur = _parse(now)
     rows: list[dict] = []
     for order in book.orders.values():
         if order.state in ORDER_FINAL and keep_days > 0:
-            closed = _parse(order.closed_at or order.state_since)
-            if closed is not None and cur is not None and cur - closed > timedelta(days=keep_days):
+            age = _age(order.closed_at or order.state_since, now)
+            if age is not None and age > timedelta(days=keep_days):
                 continue
         parcels = []
         for tn in order.parcels:

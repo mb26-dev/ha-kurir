@@ -31,7 +31,7 @@ from .carriers import (
 )
 from .notify_orders import EVENT_ORDER_STUCK
 from .ai_names import async_translate, naming_requests
-from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_rows
+from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_key, order_rows
 from .quota import quota_period_end, quota_period_start
 from .const import (
     CONF_AI_TASK,
@@ -517,6 +517,12 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         now = dt_util.now().isoformat()
         changed = self.orders.apply(update, now)
         name = update.items[0].name if update.items else ""
+        for number in update.order_numbers:
+            order = self.orders.orders.get(order_key(update.shop, number.strip()))
+            if order and order.items:
+                # The order's own (readable) name, not the text of this source.
+                name = order.items[0].name
+                break
         added = False
         for tn in update.tracking_numbers:
             norm = normalize_tracking_number(tn)

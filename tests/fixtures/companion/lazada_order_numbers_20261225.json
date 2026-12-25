@@ -1,0 +1,43 @@
+{
+ "shop": "lazada",
+ "request_id": "manual",
+ "ok": true,
+ "closed_items": [],
+ "orders": [
+  {
+   "list_entry": "Product: O-Ring O-Ring Nbr 2.3 X 25.2-30 (5 Pieces) for Use in Various Applications / 149ed0eabff616955a7aba5cd9aa8d7f-168-52 / WHPHous Decoration TH | 25 Dec-25 Dec [Flash TH TAP] will attempt to deliver your package today.Get by 28 Dec | ",
+   "detail_text": "Delivery Detail\nOut For Delivery\nView Order\n\nEstimated delivery on 28 Dec\nFlash TH TAP: Home Delivery\nTH65019GK3984H0\nOut For Delivery\n[Flash TH TAP] will attempt to deliver your package today.\n25 Dec 11:41\nIn Transit\nPackage has arrived at the delivery facility and will be delivered to you soon!\n25 Dec 09:20\nPacked\nOrder packed\n23 Dec 11:31\nSeller to Pack\nOrder received\n22 Dec 17:23",
+   "tracking_text": "Delivery Detail\nOut For Delivery\nView Order\n\nEstimated delivery on 28 Dec\nFlash TH TAP: Home Delivery\nTH65019GK3984H0\nOut For Delivery\n[Flash TH TAP] will attempt to deliver your package today.\n25 Dec 11:41\nIn Transit\nPackage has arrived at the delivery facility and will be delivered to you soon!\n25 Dec 09:20\nPacked\nOrder packed\n23 Dec 11:31\nSeller to Pack\nOrder received\n22 Dec 17:23",
+   "tracking_numbers": [
+    "TH65019GK3984H0"
+   ],
+   "couriers": [],
+   "order_number": "1144180592896610"
+  },
+  {
+   "list_entry": "Product: 5M/pack 2 Core Electrical Wire Vintage Twisted Fabric Cable Woven 0.75mm*2 Cord / 149ed0eabff616955a7aba5cd9aa8d7f-168-52 | 24 Dec-24 Dec Order will be handed over to [Cainiao] soonGet by 28 Dec-05 Jan | ",
+   "detail_text": "Delivery Detail\nReady To Ship\nView Order\n\nEstimated delivery on 28 Dec-05 Jan\nCainiao: Economy\nLXBTH000276723791\nReady To Ship\nOrder will be handed over to [Cainiao] soon\n24 Dec 11:26\nPacked\nOrder packed\n24 Dec 11:26\nSeller to Pack\nOrder received\n24 Dec 10:55",
+   "tracking_text": "Delivery Detail\nReady To Ship\nView Order\n\nEstimated delivery on 28 Dec-05 Jan\nCainiao: Economy\nLXBTH000276723791\nReady To Ship\nOrder will be handed over to [Cainiao] soon\n24 Dec 11:26\nPacked\nOrder packed\n24 Dec 11:26\nSeller to Pack\nOrder received\n24 Dec 10:55",
+   "tracking_numbers": [],
+   "couriers": [],
+   "order_number": "1144415573096610"
+  },
+  {
+   "list_entry": "Product: Ewelink E27 15W 18W Zigbee WiFi / 58eb1a60eb155faeaacb8869e99a5a6e-60-60 | 25 Dec-25 Dec [From Overseas] Your parcel has arrived at the logistics facilityGet by 29 Dec-04 Jan | ",
+   "detail_text": "Delivery Detail\nIn Transit from Overseas\nView Order\n\nCainiao: Economy\nLXBTH000276724485\nIn Transit from Overseas\nYour parcel has arrived at the logistics facility in origin country\n25 Dec 02:37\nSeller to Pack\nOrder received\n24 Dec 11:22",
+   "tracking_text": "Delivery Detail\nIn Transit from Overseas\nView Order\n\nCainiao: Economy\nLXBTH000276724485\nIn Transit from Overseas\nYour parcel has arrived at the logistics facility in origin country\n25 Dec 02:37\nSeller to Pack\nOrder received\n24 Dec 11:22",
+   "tracking_numbers": [],
+   "couriers": [],
+   "order_number": "1144424107096610"
+  },
+  {
+   "list_entry": "Product: Store Hhdke4 Lamp Socket Mounting Base Gu10 Light Bulb Adapter Converter Ceramic Cable | Seller handles the delivery for your order. Contact seller for more delivery details.",
+   "detail_text": "Seller handles the delivery for your order. Contact seller for more delivery details.",
+   "tracking_text": "Seller handles the delivery for your order. Contact seller for more delivery details.",
+   "tracking_numbers": [],
+   "couriers": [],
+   "order_number": "1143874713796610",
+   "list_status": "In Transit"
+  }
+ ]
+}

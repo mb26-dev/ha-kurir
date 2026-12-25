@@ -113,6 +113,39 @@ class OrderBookTest(unittest.TestCase):
         self.assertEqual(again.as_dict(), book.as_dict())
 
 
+class RobustnessTest(unittest.TestCase):
+    def test_time_without_zone_never_breaks_the_stuck_check(self):
+        book = OrderBook()
+        book.apply(upd(state="in_transit", source="companion", time="2026-12-14T11:41:00"), T0)
+        order = book.orders["lazada:1134287220096610"]
+        self.assertFalse(book.stuck(order, T1))
+        self.assertTrue(book.stuck(order, "2026-12-19T08:00:00+07:00"))
+        order.state, order.closed_at = "delivered", "2026-12-14T11:41:00"
+        self.assertEqual(len(orders.order_rows(book, {}, T1, 3, None)), 1)
+        self.assertEqual(orders.order_rows(book, {}, "2026-12-19T08:00:00+07:00", 3, None), [])
+
+    def test_app_names_never_add_to_the_items_of_a_mail(self):
+        book = OrderBook()
+        book.apply(upd(state="ordered", items=[OrderItem("Gap Cover Plate")]), T0)
+        book.apply(upd(state="in_transit", source="companion", items=[OrderItem("Abb 6-Slot Gap Cover Plate, Model Tz-Bp6")]), T1)
+        self.assertEqual([i.name for i in book.orders["lazada:1134287220096610"].items], ["Gap Cover Plate"])
+
+    def test_stored_card_texts_are_no_item_names(self):
+        def order(number, tn, *names):
+            return {"shop": "lazada", "order_number": number, "parcels": [tn], "items": [{"name": n} for n in names]}
+        data = orders.migrate_store({
+            "parcels": {"A": {"name": "25 Dec-25 Dec [Flash TH TAP] will attempt to deliver"}, "B": {"name": "Product: Lamp"}, "C": {"name": "Mine"}},
+            "order_book": {"parcel_states": {}, "orders": {
+                "lazada:1": order("1", "A", "O-Ring", "25 Dec-25 Dec [Flash TH TAP] will attempt to deliver"),
+                "lazada:2": order("2", "B", "Product: Lamp"),
+            }},
+        })
+        book = OrderBook.from_dict(data["order_book"])
+        self.assertEqual([i.name for i in book.orders["lazada:1"].items], ["O-Ring"])
+        self.assertEqual([i.name for i in book.orders["lazada:2"].items], ["Lamp"])
+        self.assertEqual({k: v["name"] for k, v in data["parcels"].items()}, {"A": "O-Ring", "B": "Lamp", "C": "Mine"})
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -57,6 +57,12 @@ def _when(day: str, mon: str, year: str | None, hh: str, mm: str, now: datetime)
         return ""
 
 
+def _with_zone(value: str, now: str) -> str:
+    """The app shows local times without a zone; orders compare them with times that have one."""
+    when = datetime.fromisoformat(value)
+    return value if when.tzinfo else when.replace(tzinfo=datetime.fromisoformat(now).tzinfo).isoformat()
+
+
 def parse_tracking_text(text: str, now: str) -> dict[str, Any]:
     """State, tracking number and timeline (newest first) of a shop app's delivery detail page."""
     ref = datetime.fromisoformat(now)
@@ -108,8 +114,21 @@ _NOT_PRODUCT = re.compile(
 )
 
 
+# A Lazada card: "Product: <name> / <image or shop> | <event>".
+_LZ_PRODUCT = re.compile(r"^Product: (.+?)(?: / .*)?$")
+_LZ_EVENT = re.compile(r"^\d{1,2} [A-Z][a-z]{2}-\d{1,2} [A-Z][a-z]{2}\b")
+# Lazada's text for orders the seller delivers without a courier: there are no scans to wait for.
+_SELLER_DELIVERS = re.compile(r"seller handles the delivery", re.I)
+
+
 def card_item(list_entry: str) -> str:
     """The product name on an order card of the app: the longest line that is no price, quantity or label."""
+    first = str(list_entry or "").split(" | ")[0].strip()
+    m = _LZ_PRODUCT.match(first)
+    if m:
+        return m.group(1).strip()
+    if _LZ_EVENT.match(first) or _SELLER_DELIVERS.search(first):
+        return ""
     lines = [p.strip() for p in str(list_entry or "").split("|")]
     names = [p for p in lines if len(p) >= 12 and not _NOT_PRODUCT.search(p)]
     return max(names, key=len) if names else ""
@@ -128,12 +147,16 @@ def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpda
         if parsed["tracking_number"] and parsed["tracking_number"] not in tns:
             tns.insert(0, parsed["tracking_number"])
         state = "cancelled" if entry.get("cancelled") else parsed["state"]
-        when = parsed["events"][0]["time"] if parsed["events"] else now
+        when = _with_zone(parsed["events"][0]["time"], now) if parsed["events"] else now
         number = _order_number(entry)
         if number:
             # A card from the "To Ship" list is a paid order the seller has not handed over yet.
             if not state and str(entry.get("list_tab") or "").lower() == "to ship":
                 state = "ordered"
+            if not state:
+                state = classify(str(entry.get("list_status") or ""))
+            if not state and _SELLER_DELIVERS.search(str(entry.get("detail_text") or "")):
+                state = "shipped"
             name = card_item(str(entry.get("list_entry") or ""))
             updates.append(
                 OrderUpdate(
