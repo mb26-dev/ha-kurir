@@ -152,6 +152,38 @@ class LazadaOrderNumbersTest(unittest.TestCase):
         self.assertEqual(comp.companion_to_updates(data, self.NOW)[0][0].state, "shipped")
 
 
+class ShopeeTimelineTest(unittest.TestCase):
+    """Shopee's tracking page: date, time and message on lines of their own, newest first."""
+
+    NOW = "2026-12-26T11:10:12+07:00"
+
+    def setUp(self):
+        self.updates, self.parcels = comp.companion_to_updates(fixture("shopee_tracking_20261226.json"), self.NOW)
+
+    def test_states_and_times(self):
+        self.assertEqual(
+            [(u.order_numbers[0], u.state, u.time) for u in self.updates],
+            [
+                ("261224QVS5AF18", "in_transit", "2026-12-26T06:10:00+07:00"),
+                ("261224QV2YT1WT", "shipped", "2026-12-25T17:30:00+07:00"),
+                ("261224QV00000A", "packed", "2026-12-26T10:34:00+07:00"),
+                ("261224QV00000B", "ordered", "2026-12-24T21:07:00+07:00"),
+            ],
+        )
+
+    def test_timeline_has_no_doubles_and_no_ads(self):
+        events = self.parcels[0]["events"]
+        self.assertEqual(len(events), 6)
+        self.assertEqual(events[-1], {"time": "2026-12-24T21:19:00", "event": "Order is placed", "location": ""})
+
+    def test_yesterday(self):
+        self.assertEqual(self.parcels[2]["events"][1]["time"], "2026-12-25T21:07:00")
+
+    def test_status_of_the_card_without_opening_it(self):
+        data = {"shop": "shopee", "orders": [{"order_number": "261224QV2YT1WT", "list_entry": "", "list_status": "Delivered"}]}
+        self.assertEqual(comp.companion_to_updates(data, self.NOW)[0][0].state, "delivered")
+
+
 if __name__ == "__main__":
     unittest.main()
 

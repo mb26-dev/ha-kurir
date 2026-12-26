@@ -6,7 +6,7 @@ a tracking number only updates the parcel it names.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 from typing import Any
 
@@ -63,10 +63,54 @@ def _with_zone(value: str, now: str) -> str:
     return value if when.tzinfo else when.replace(tzinfo=datetime.fromisoformat(now).tzinfo).isoformat()
 
 
+# Shopee's tracking page: "25 Dec" / "Today", then "17:30", then the message, each on its own line.
+_DAY_LINE = re.compile(r"^(?:(today|yesterday)|(\d{1,2})\s+([A-Za-z]{3})[a-z]*)$", re.I)
+_CLOCK_LINE = re.compile(r"^(\d{1,2}):(\d{2})$")
+_ADS = re.compile(r"^(you may also like|recommended for you)$", re.I)
+_PICKED_UP = re.compile(r"has picked up", re.I)
+_BEFORE_PICKUP = re.compile(r"pick(?:ed)? up|preparing", re.I)
+_PLACED = re.compile(r"order is placed", re.I)
+
+
+def _event_state(message: str) -> str:
+    """Order state named by one Shopee tracking message, '' when none."""
+    if _PLACED.search(message):
+        return "ordered"
+    if _PICKED_UP.search(message):
+        return "shipped"
+    if _BEFORE_PICKUP.search(message):
+        return "packed"
+    return classify(message)
+
+
+def _shopee_events(lines: list[str], ref: datetime) -> list[dict[str, str]]:
+    events: list[dict[str, str]] = []
+    for day, clock, message in zip(lines, lines[1:], lines[2:]):
+        if _ADS.match(day):
+            break
+        d, c = _DAY_LINE.match(day), _CLOCK_LINE.match(clock)
+        if not d or not c or _DAY_LINE.match(message):
+            continue
+        if d.group(1):
+            date = ref - timedelta(days=1 if d.group(1).lower() == "yesterday" else 0)
+            when = date.replace(hour=int(c.group(1)), minute=int(c.group(2)), second=0, microsecond=0, tzinfo=None).isoformat()
+        else:
+            when = _when(d.group(2), d.group(3), None, c.group(1), c.group(2), ref)
+        event = {"time": when, "event": message, "location": ""}
+        if when and event not in events:
+            events.append(event)
+    return events
+
+
 def parse_tracking_text(text: str, now: str) -> dict[str, Any]:
     """State, tracking number and timeline (newest first) of a shop app's delivery detail page."""
     ref = datetime.fromisoformat(now)
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
+    shopee = _shopee_events(lines, ref)
+    if shopee:
+        found = find_tracking_numbers("\n".join(lines[: lines.index(shopee[0]["event"])]))
+        state = next((s for s in (_event_state(e["event"]) for e in shopee) if s), "")
+        return {"state": state, "tracking_number": found[0][0] if found else "", "events": shopee}
     header = ""
     for i, line in enumerate(lines[:-1]):
         if line.lower() in _HEADERS:
@@ -150,11 +194,11 @@ def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpda
         when = _with_zone(parsed["events"][0]["time"], now) if parsed["events"] else now
         number = _order_number(entry)
         if number:
+            if not state:
+                state = classify(str(entry.get("list_status") or ""))
             # A card from the "To Ship" list is a paid order the seller has not handed over yet.
             if not state and str(entry.get("list_tab") or "").lower() == "to ship":
                 state = "ordered"
-            if not state:
-                state = classify(str(entry.get("list_status") or ""))
             if not state and _SELLER_DELIVERS.search(str(entry.get("detail_text") or "")):
                 state = "shipped"
             name = card_item(str(entry.get("list_entry") or ""))
