@@ -357,8 +357,26 @@ def migrate_store(data: dict | None) -> dict:
     if not isinstance(data.get("order_book"), dict):
         data["order_book"] = {"orders": {}, "parcel_states": {}}
     _clean_card_names(data)
+    _undo_false_delivery(data)
     data["version"] = STORE_DATA_VERSION
     return data
+
+
+def _undo_false_delivery(data: dict) -> None:
+    """1.0.0b15 read "in the process of being delivered" as delivered: put those parcels and orders back."""
+    book = data["order_book"]
+    for tn, parcel in data["parcels"].items():
+        track = parcel.get("track") or {}
+        events = track.get("events") or []
+        latest = str(events[0].get("event") or "") if events else ""
+        if track.get("status") != STATUS_DELIVERED or "being delivered" not in latest.lower():
+            continue
+        track["status"], track["delivered_at"] = STATUS_OUT_FOR_DELIVERY, ""
+        if tn in (book.get("parcel_states") or {}):
+            book["parcel_states"][tn] = STATUS_OUT_FOR_DELIVERY
+        for order in (book.get("orders") or {}).values():
+            if tn in (order.get("parcels") or []) and order.get("state") == ORDER_DELIVERED:
+                order["state"], order["closed_at"] = ORDER_OUT_FOR_DELIVERY, ""
 
 
 _CARD_PRODUCT = re.compile(r"^Product: (.+?)(?: / .*)?$")

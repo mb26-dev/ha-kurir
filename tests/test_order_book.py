@@ -146,6 +146,26 @@ class RobustnessTest(unittest.TestCase):
         self.assertEqual({k: v["name"] for k, v in data["parcels"].items()}, {"A": "O-Ring", "B": "Lamp", "C": "Mine"})
 
 
+class FalseDeliveredTest(unittest.TestCase):
+    def test_stored_false_delivery_is_taken_back(self):
+        def track(event):
+            return {"status": "delivered", "event": event, "delivered_at": "x", "source": "Kurir Companion", "events": [{"event": event, "time": "2026-12-26T11:20:00+07:00"}]}
+
+        def order(tn):
+            return {"shop": "shopee", "order_number": tn, "state": "delivered", "closed_at": "2026-12-26T11:20:00+07:00", "parcels": [tn], "items": []}
+
+        data = orders.migrate_store({
+            "parcels": {"A": {"name": "a", "track": track("Parcel is in the process of being delivered")}, "B": {"name": "b", "track": track("Parcel has been delivered")}},
+            "order_book": {"orders": {"shopee:A": order("A"), "shopee:B": order("B")}, "parcel_states": {"A": "delivered", "B": "delivered"}},
+        })
+        self.assertEqual([data["parcels"][k]["track"]["status"] for k in "AB"], ["out_for_delivery", "delivered"])
+        self.assertEqual(data["parcels"]["A"]["track"]["delivered_at"], "")
+        book = data["order_book"]
+        self.assertEqual([book["orders"][f"shopee:{k}"]["state"] for k in "AB"], ["out_for_delivery", "delivered"])
+        self.assertEqual(book["orders"]["shopee:A"]["closed_at"], "")
+        self.assertEqual(book["parcel_states"], {"A": "out_for_delivery", "B": "delivered"})
+
+
 if __name__ == "__main__":
     unittest.main()
 

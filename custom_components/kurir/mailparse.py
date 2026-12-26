@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .carriers import find_tracking_numbers, normalize_tracking_number
+from .carriers import DELIVERED_PHRASES, find_tracking_numbers, normalize_tracking_number
 from .mailtext import MailMessage, strip_promotions
 from .orders import OrderItem, OrderUpdate
 
@@ -42,9 +42,9 @@ def _rx(*phrases: str) -> re.Pattern:
 _GENERIC_STATES = [
     ("cancelled", _rx(r"\bcancell?ed\b", r"\bcancellation\b", r"order (?:has been )?closed")),
     ("returned", _rx(r"has been returned", r"return (?:request )?(?:has been )?completed", r"refund(?:ed| completed)")),
-    ("delivered", _rx(r"fully delivered", r"(?:has|have) been delivered", r"successfully delivered", r"was delivered", r"(?<!will be )(?<!to be )(?<!be )\bdelivered\b(?! by| to you soon| soon)")),
+    ("delivered", _rx(*DELIVERED_PHRASES)),
     ("failed_attempt", _rx(r"failed delivery", r"delivery (?:attempt )?(?:was )?unsuccessful", r"unable to deliver")),
-    ("out_for_delivery", _rx(r"out for delivery", r"will attempt to deliver", r"on (?:its|the) way to you")),
+    ("out_for_delivery", _rx(r"out for delivery", r"\bbeing delivered\b", r"will attempt to deliver", r"on (?:its|the) way to you")),
     ("in_transit", _rx(r"in transit", r"delivery facility", r"on (?:its|the) way\b", r"sorting cent(?:er|re)", r"customs", r"import clearance", r"local carrier", r"departure region",
                        r"country/region", r"has an update")),
     ("shipped", _rx(r"(?:has|have) been shipped", r"successfully shipped", r"has shipped", r"order shipped", r"handed over", r"left (?:the )?warehouse",

@@ -83,6 +83,23 @@ def _event_state(message: str) -> str:
     return classify(message)
 
 
+_NOT_THERE_YET = ("to ship", "shipped", "departed from china", "arrived thailand")
+_ESTIMATE = re.compile(r"^(?:estimated delivery date|delivered on)\b", re.I)
+
+
+def _with_page_status(state: str, lines: list[str]) -> str:
+    """Shopee's own status line (above "Estimated delivery date") decides about delivery, not the wording of a scan."""
+    at = next((i for i, line in enumerate(lines) if _ESTIMATE.match(line)), 0)
+    status = lines[at - 1].lower() if at else ""
+    if status == "delivered":
+        return "delivered"
+    if status == "out for delivery":
+        return state if state == "failed_attempt" else "out_for_delivery"
+    if status in _NOT_THERE_YET and state == "delivered":
+        return "in_transit"
+    return state
+
+
 def _shopee_events(lines: list[str], ref: datetime) -> list[dict[str, str]]:
     events: list[dict[str, str]] = []
     for day, clock, message in zip(lines, lines[1:], lines[2:]):
@@ -109,7 +126,7 @@ def parse_tracking_text(text: str, now: str) -> dict[str, Any]:
     shopee = _shopee_events(lines, ref)
     if shopee:
         found = find_tracking_numbers("\n".join(lines[: lines.index(shopee[0]["event"])]))
-        state = next((s for s in (_event_state(e["event"]) for e in shopee) if s), "")
+        state = _with_page_status(next((s for s in (_event_state(e["event"]) for e in shopee) if s), ""), lines)
         return {"state": state, "tracking_number": found[0][0] if found else "", "events": shopee}
     header = ""
     for i, line in enumerate(lines[:-1]):
@@ -265,14 +282,17 @@ DISCOVER_HOURS = (8, 10, 13, 16, 18)
 def sync_command(shop: str, items: list[str], discover: bool, stamp: str) -> dict[str, Any] | None:
     """The command for the app, or None when there is nothing to ask for.
 
-    Without discovery the app only opens the cards of the open orders (cheap). With discovery it reads
-    every card up to its limit, which is how orders placed since the last sync are found.
+    The open orders are always sent, so the app can stop once it has seen them all. With discovery it also
+    reads the lists of orders that are not handed over yet, which is how new Shopee orders are found.
     """
     if not items and not discover:
         return None
     cmd: dict[str, Any] = {"command": f"sync_{shop}", "request_id": f"kurir-{shop}-{stamp}"}
     if discover:
         cmd["details"] = True
+        if items:
+            # Not "open_items": app versions before 0.6.6 would then skip the search for new orders.
+            cmd["known_items"] = items
     else:
         cmd["open_items"] = items
     return cmd

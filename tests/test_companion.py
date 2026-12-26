@@ -184,6 +184,46 @@ class ShopeeTimelineTest(unittest.TestCase):
         self.assertEqual(comp.companion_to_updates(data, self.NOW)[0][0].state, "delivered")
 
 
+class DeliveredWordingTest(unittest.TestCase):
+    """Only a text that says so means delivered; the word alone does not."""
+
+    YES = ("Delivered", "DELIVERED", "Package delivered!", "Parcel has been delivered", "Order #1 delivered", "Delivered to receiver",
+           "Your order #1133901259996610 has been fully delivered with details as below", "The shipment has been successfully delivered",
+           "Parcel TH65019FGMGW6H0 has been delivered", "Your parcel was delivered at 10:12", "Item delivered successfully")
+    NO = ("Parcel is in the process of being delivered", "Parcel is being delivered", "Parcel will be delivered today",
+          "Package has arrived at the delivery facility and will be delivered to you soon!", "Parcel has not been delivered",
+          "Your parcel could not be delivered", "Parcel to be delivered by tomorrow", "Delivered by 26 Dec", "Parcel not yet delivered",
+          "Your parcel is about to be delivered successfully")
+
+    def test_wording(self):
+        carriers = mods["carriers"]
+        for text in self.YES:
+            self.assertEqual(comp.classify(text), "delivered", text)
+            self.assertEqual(carriers.status_from_text(text), "delivered", text)
+        for text in self.NO:
+            self.assertNotEqual(comp.classify(text), "delivered", text)
+            self.assertNotEqual(carriers.status_from_text(text), "delivered", text)
+
+    def test_being_delivered_is_out_for_delivery(self):
+        for text in self.NO[:2]:
+            self.assertEqual(comp.classify(text), "out_for_delivery")
+            self.assertEqual(mods["carriers"].status_from_text(text), "out_for_delivery")
+
+    def test_status_line_of_the_shopee_page_wins(self):
+        page = "{}\nEstimated delivery date: 26 Dec\nShipped\nOut for Delivery\nDelivered\nWB635510782TH 0\n26 Dec\n11:20\n{}\n23 Dec\n20:55\nOrder is placed"
+        now = "2026-12-26T11:27:21+07:00"
+
+        def state(header, event):
+            return comp.parse_tracking_text(page.format(header, event), now)["state"]
+
+        self.assertEqual(state("Out for Delivery", "Parcel is in the process of being delivered"), "out_for_delivery")
+        self.assertEqual(state("Out for Delivery", "Parcel has been delivered"), "out_for_delivery")
+        self.assertEqual(state("Out for Delivery", "Some new wording"), "out_for_delivery")
+        self.assertEqual(state("Out for Delivery", "The delivery was unsuccessful"), "failed_attempt")
+        self.assertEqual(state("Shipped", "Parcel has been delivered"), "in_transit")
+        self.assertEqual(state("Delivered", "Parcel handed to recipient"), "delivered")
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -199,9 +239,9 @@ class SyncCommandTest(unittest.TestCase):
         self.assertEqual(cmd, {"command": "sync_lazada", "request_id": "kurir-lazada-20261220214200", "open_items": ["Cable #ON:1"]})
 
     def test_discovery_reads_every_card_even_with_open_orders(self):
-        for items in ([], ["Cable #ON:1"]):
-            cmd = comp.sync_command("shopee", items, True, "20261220214200")
-            self.assertEqual(cmd, {"command": "sync_shopee", "request_id": "kurir-shopee-20261220214200", "details": True})
+        base = {"command": "sync_shopee", "request_id": "kurir-shopee-20261220214200", "details": True}
+        self.assertEqual(comp.sync_command("shopee", [], True, "20261220214200"), base)
+        self.assertEqual(comp.sync_command("shopee", ["Cable #ON:1"], True, "20261220214200"), {**base, "known_items": ["Cable #ON:1"]})
 
     def test_discovery_hours_spread_over_the_day(self):
         self.assertTrue(all(h in comp.SYNC_HOURS_ALL for h in comp.DISCOVER_HOURS))

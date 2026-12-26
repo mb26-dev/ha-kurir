@@ -338,6 +338,24 @@ ETRACKINGS_STATUS: dict[str, str] = {
     "ON_PROBLEM": STATUS_FAILED_ATTEMPT,
 }
 
+# "Delivered" counts only when the text says it has happened. The word alone is not enough:
+# "in the process of being delivered", "will be delivered", "not yet delivered".
+_LATER = r"(?! (?:by|soon|to you soon|within|tomorrow|today by)\b)"
+DELIVERED_PHRASES = (
+    r"(?:^|\n)\W*(?:successfully )?delivered\b" + _LATER,
+    r"\b(?:has|have) (?:already |now )?been (?:fully |successfully )?delivered\b",
+    r"\b(?:was|were) (?:fully |successfully )?delivered\b",
+    r"\b(?:package|parcel|order|shipment|items?)(?: #?[0-9A-Z]{8,24}| #\d+)? (?:is |fully |successfully )?delivered\b" + _LATER,
+)
+_DELIVERED = re.compile("|".join(DELIVERED_PHRASES), re.I)
+_BEING_DELIVERED = re.compile(r"\bbeing delivered\b", re.I)
+
+
+def says_delivered(text: str) -> bool:
+    """True when a scan or status text says that the parcel has been delivered."""
+    return bool(_DELIVERED.search(text or ""))
+
+
 _FAIL_WORDS = ("fail", "unsuccessful", "not delivered", "problematic", "unable to deliver")
 
 
@@ -554,7 +572,7 @@ def parse_spx(tracking_number: str, payload: dict[str, Any]) -> TrackResult | No
         low = text.lower()
         if _is_failure(text):
             name = "Delivery attempt failed"
-        elif milestone == "delivered" or ("delivered" in low and "out for" not in low):
+        elif milestone == "delivered" or says_delivered(record.get("tracking_name") or "") or says_delivered(record.get("buyer_description") or ""):
             name = "Delivered"
         elif "returned to" in low or "return to sender" in low or "returning to seller" in low:
             name = "Returned to sender"
@@ -919,11 +937,11 @@ def status_from_text(text: str) -> str:
     low = (text or "").lower()
     if _is_failure(low):
         return STATUS_FAILED_ATTEMPT
-    if "out for delivery" in low or "will attempt to deliver" in low or "on the way to you" in low:
+    if "out for delivery" in low or "will attempt to deliver" in low or "on the way to you" in low or _BEING_DELIVERED.search(low):
         return STATUS_OUT_FOR_DELIVERY
     if "returned to" in low or "return to sender" in low or "returning to seller" in low:
         return STATUS_RETURNED
-    if "delivered" in low and "out for" not in low and "will be delivered" not in low:
+    if says_delivered(low):
         return STATUS_DELIVERED
     if any(w in low for w in ("handed over", "picked up", "pick up", "sorting", "hub", "arrived", "departed", "in transit", "transit", "customs", "shipped")):
         return STATUS_IN_TRANSIT
