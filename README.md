@@ -34,7 +34,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **Events for automations** – `kurir_parcel_update` fires on every new scan, with status, event, place and time. Build your own phone notifications from it.
 - **Two sources, one timeline** – `kurir.import_events` merges a scan history read elsewhere (e.g. by the [Kurir Companion](https://github.com/mb26-dev/kurir-companion) app from the Shopee and Lazada apps) with the courier data. Events of both are combined without duplicates, the newest source decides the status, and while the imported data is fresh the paid eTrackings fallback is skipped for that parcel. Without the app nothing changes: Kurir keeps using the couriers and eTrackings.
 - **Add parcels from any text** – `kurir.add_from_text` finds tracking numbers in an e-mail body or a push notification and starts tracking them.
-- **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, at most once per update interval (default: hourly).
+- **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, once per update interval (default: hourly). AliExpress parcels that are out for delivery are checked every 10 minutes from 07:00 to 22:00, so that a delivery shows up sooner.
 - **Optional eTrackings key** (free plan: 50 requests/month) adds J&T, Kerry, Thailand Post, DHL eCommerce, Ninja Van, Best Express and is used as a fallback when Flash Express blocks automated requests. Kurir keeps a budget per quota period so the free plan is never exceeded, and spreads it evenly over the days left (parcels that waited longest are asked first), so the quota is not gone after one day of Flash blocking.
 - **Lovelace card included** – `custom:kurir-card`, phone friendly, follows your theme; `view: orders` shows the orders, `view: parcels` the parcels.
 - **Speaks your language** – setup, options, states, the card and the courier events are translated into English, Thai, Vietnamese, Indonesian, Malay, Simplified Chinese and German, following your Home Assistant language.
@@ -275,7 +275,7 @@ data:
 - `time` is ISO 8601; a time without zone is taken as local courier time (UTC+7).
 - `status` is optional (`pending`, `packed`, `in_transit`, `out_for_delivery`, `failed_attempt`, `delivered`, `returned`); without it Kurir derives the status from the newest event.
 - Events from the courier and from the import are merged: the same scan (same minute) is kept once, a delivered parcel stays delivered, and an older courier answer never rolls a newer imported status back.
-- For 12 hours after an import the parcel is not sent to eTrackings, so the free quota lasts longer. Flash Express, SPX and Cainiao are still queried directly.
+- For 20 hours after an import, or after the Kurir Companion app has read the parcel's order, the parcel is not sent to eTrackings, so the free quota lasts longer. Flash Express, SPX and Cainiao are still queried directly.
 - The response contains `added`, `status` and `events` (number of merged events). The parcel's `source` attribute shows where the data came from, e.g. `eTrackings + Kurir Companion`.
 
 ### Correct the eTrackings count
