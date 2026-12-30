@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
@@ -32,6 +33,7 @@ from .carriers import (
 from .notify_orders import EVENT_ORDER_STUCK
 from .ai_names import async_translate, naming_requests
 from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_key, order_rows
+from .polling import FAST_POLL, covered_by_app, fast_cainiao
 from .quota import quota_period_end, quota_period_start
 from .const import (
     CONF_AI_TASK,
@@ -73,9 +75,6 @@ _LOGGER = logging.getLogger(__name__)
 ETRACKINGS_MIN_GAP = timedelta(hours=6)
 # A parcel eTrackings did not know is not asked again before this.
 ETRACKINGS_NOT_FOUND_GAP = timedelta(hours=24)
-# While another source (the Kurir Companion app) delivered a timeline this recently,
-# the paid eTrackings fallback is not asked for that parcel.
-IMPORT_FRESH = timedelta(hours=12)
 
 
 class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
@@ -293,9 +292,15 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.async_update_listeners()
         return {"added": added, "status": merged.status, "events": len(merged.events)}
 
-    def _import_fresh(self, tn: str) -> bool:
-        last = _parse(self.parcels.get(tn, {}).get("imported_last") or "")
-        return bool(last and dt_util.utcnow() - last < IMPORT_FRESH)
+    @callback
+    def async_mark_app_seen(self, shop: str, order_numbers: list[str]) -> None:
+        """The companion app has just read these orders: their parcels need no paid fallback for now."""
+        now = dt_util.utcnow().isoformat()
+        for number in order_numbers:
+            order = self.orders.orders.get(order_key(shop, number))
+            for tn in order.parcels if order else ():
+                if tn in self.parcels:
+                    self.parcels[tn]["app_seen"] = now
 
     def track_of(self, tracking_number: str) -> TrackResult | None:
         """Last known tracking state of a parcel."""
@@ -369,7 +374,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     async def _query_etrackings(self, session: Any, tn: str, carrier: str) -> TrackResult | None:
         parcel = self.parcels[tn]
-        if self._import_fresh(tn):
+        if covered_by_app(parcel, dt_util.utcnow()):
             return None
         last = _parse(parcel.get("etrackings_last") or "")
         if last and dt_util.utcnow() - last < ETRACKINGS_MIN_GAP:
@@ -411,6 +416,48 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if when and when < cutoff:
                 old.append(tn)
         return old
+
+    @callback
+    def async_start_fast_poll(self) -> Any:
+        """Ask for AliExpress parcels that are with the driver more often than for the others."""
+        return async_track_time_interval(self.hass, self._async_fast_poll, FAST_POLL, name="Kurir fast poll")
+
+    async def _async_fast_poll(self, _now: Any) -> None:
+        due = fast_cainiao(self.parcels, self.orders.orders.values(), dt_util.now().hour)
+        if not due:
+            return
+        try:
+            results = await fetch_cainiao(async_get_clientsession(self.hass), due[:CAINIAO_MAX_BATCH])
+        except (CourierBlocked, CourierError) as err:
+            _LOGGER.debug("Fast poll failed, the hourly one goes on: %s", err)
+            return
+        if self._apply_results(results):
+            await self._async_save()
+            self.async_update_listeners()
+
+    def _apply_results(self, results: dict[str, TrackResult]) -> bool:
+        """Merge courier answers into the parcels. True when one of them has news."""
+        news = False
+        for tn, res in results.items():
+            parcel = self.parcels.get(tn)
+            if parcel is None:
+                continue
+            old = parcel.get("track") or {}
+            merged = merge_tracks(self.track_of(tn), res)
+            parcel["track"] = merged.as_dict()
+            if old.get("status") != merged.status or old.get("time") != merged.time:
+                news = True
+                self._fire_event(parcel, old.get("status"), merged)
+        return news
+
+    def _close_delivered_parcels(self) -> None:
+        """The shop says that an order has arrived: its parcel has, too, even when the courier is late."""
+        for tn, when in self.orders.delivered_parcels().items():
+            parcel = self.parcels.get(tn)
+            if parcel is None or (parcel.get("track") or {}).get("status") == STATUS_DELIVERED:
+                continue
+            shop = imported_track(tn, parcel["carrier"], [{"event": "Delivered", "time": when}], STATUS_DELIVERED, "Shop")
+            self._apply_results({tn: shop})
 
     async def _async_update_data(self) -> dict[str, dict[str, Any]]:
         """Poll all couriers for the parcels that are not delivered yet."""
@@ -488,15 +535,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if res:
                 results[tn] = res
 
-        for tn, res in results.items():
-            parcel = self.parcels.get(tn)
-            if parcel is None:
-                continue
-            old = parcel.get("track") or {}
-            merged = merge_tracks(self.track_of(tn), res)
-            parcel["track"] = merged.as_dict()
-            if old.get("status") != merged.status or old.get("time") != merged.time:
-                self._fire_event(parcel, old.get("status"), merged)
+        self._apply_results(results)
 
         self.last_errors = errors
         self._check_stuck()
@@ -553,6 +592,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if order.key not in seen:
                 seen.add(order.key)
                 self._fire_order_event(order, previous, update.source)
+        self._close_delivered_parcels()
         await self._async_save()
         self.async_update_listeners()
         if added:

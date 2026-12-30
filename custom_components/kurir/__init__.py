@@ -208,6 +208,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KurirConfigEntry) -> boo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.mail_poller.async_start()
     entry.async_on_unload(coordinator.mail_poller.async_stop)
+    entry.async_on_unload(coordinator.async_start_fast_poll())
     await async_setup_notifications(hass, entry)
     coordinator.companion = CompanionLink(hass, coordinator)
     for unsub in coordinator.companion.async_start():

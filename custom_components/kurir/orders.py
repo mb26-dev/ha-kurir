@@ -254,6 +254,18 @@ class OrderBook:
 
     # ------------------------------------------------------------- queries
 
+    def delivered_parcels(self) -> dict[str, str]:
+        """Parcels whose orders have all been delivered, with the time the last one was."""
+        done: dict[str, str] = {}
+        waiting: set[str] = set()
+        for order in self.orders.values():
+            for tn in order.parcels:
+                if order.state == ORDER_DELIVERED:
+                    done[tn] = max(done.get(tn, ""), order.state_since)
+                else:
+                    waiting.add(tn)
+        return {tn: when for tn, when in done.items() if tn not in waiting}
+
     def open_tracking_numbers(self) -> list[str]:
         out: list[str] = []
         for order in self.orders.values():

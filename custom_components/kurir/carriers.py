@@ -1041,7 +1041,7 @@ def merge_tracks(old: TrackResult | None, new: TrackResult) -> TrackResult:
     else:
         status = new.status if _STATUS_RANK.get(new.status, 0) >= _STATUS_RANK.get(old.status, 0) else old.status
 
-    sources = [s for s in dict.fromkeys([old.source, new.source]) if s]
+    sources = [s for s in dict.fromkeys(f"{old.source} + {new.source}".split(" + ")) if s]
     result = TrackResult(
         tracking_number=new.tracking_number,
         carrier=new.carrier or old.carrier,

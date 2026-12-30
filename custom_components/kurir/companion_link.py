@@ -93,6 +93,7 @@ class CompanionLink:
         updates, parcels = companion_to_updates(data, dt_util.now().replace(microsecond=0).isoformat())
         for update in updates:
             await self.coordinator.async_apply_order_update(update)
+        self.coordinator.async_mark_app_seen(shop, [n for update in updates for n in update.order_numbers])
         for parcel in parcels:
             tn = parcel["tracking_number"]
             # Only parcels Kurir already tracks; a number alone never creates an order or a parcel.
