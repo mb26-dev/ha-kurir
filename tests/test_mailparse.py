@@ -66,6 +66,17 @@ class GenericTest(unittest.TestCase):
         upd = mailparse.parse_mail(msg("noreply@support.lazada.co.th", "Your order", "Total ฿1134287220.00 paid"))
         self.assertIsNone(upd)
 
+    def test_shopee_thailand_sends_its_delivered_mail_as_shipped(self):
+        # Shopee sends this mail in the minute the parcel arrives; there is no mail for the handover to the courier.
+        order = "2612283FPRFD4C"
+        u = mailparse.parse_mail(msg("info@mail.shopee.co.th", f"คำสั่งซื้อ #{order} ถูกจัดส่งแล้ว",
+                                     f"คำสั่งซื้อหมายเลข #{order}\n ถูกจัดส่งแล้วเมื่อวันที่ 30/12/2026\n กรุณายืนยันและกดยอมรับสินค้าเมื่อคุณได้รับสินค้าเรียบร้อยแล้ว"))
+        self.assertEqual((u.order_numbers, u.state), ([order], "delivered"))
+
+    def test_the_same_words_from_lazada_stay_shipped(self):
+        u = mailparse.parse_mail(msg("noreply@support.lazada.co.th", "คำสั่งซื้อ #1134287220096610 ถูกจัดส่งแล้ว", ""))
+        self.assertEqual(u.state, "shipped")
+
     def test_thai_delivered_status(self):
         upd = mailparse.parse_mail(msg("noreply@support.lazada.co.th", "คำสั่งซื้อ #1134287220096610 จัดส่งสำเร็จ", "คำสั่งซื้อ #1134287220096610 จัดส่งสำเร็จ"))
         self.assertEqual(upd.state, "delivered")

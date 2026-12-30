@@ -66,6 +66,11 @@ _TH_STATES = [
 ]
 
 
+# Shopee Thailand writes "order #... has been shipped" when the parcel has been delivered: the mail comes in the minute
+# of the delivery and asks to confirm the receipt. Shopee sends no mail when the seller hands the parcel over.
+_SHOPEE_TH_STATES = [("delivered", _rx(r"คำสั่งซื้อ(?:หมายเลข)?\s*#\s*[0-9A-Z]{14}\s*ถูกจัดส่งแล้ว")), *_TH_STATES]
+
+
 def _merge(local: list, generic: list) -> list:
     order = [s for s, _ in generic]
     by_state = {s: [p] for s, p in generic}
@@ -79,7 +84,7 @@ TEMPLATES: dict[tuple[str, str], ShopTemplate] = {
     ("shopee", ""): ShopTemplate(_GENERIC_STATES),
     ("aliexpress", ""): ShopTemplate(_GENERIC_STATES, use_text=False),
     ("lazada", "th"): ShopTemplate(_merge(_TH_STATES, _GENERIC_STATES)),
-    ("shopee", "th"): ShopTemplate(_merge(_TH_STATES, _GENERIC_STATES)),
+    ("shopee", "th"): ShopTemplate(_merge(_SHOPEE_TH_STATES, _GENERIC_STATES)),
 }
 
 
