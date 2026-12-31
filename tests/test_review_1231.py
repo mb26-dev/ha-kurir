@@ -107,6 +107,30 @@ class MultiParcelTest(unittest.TestCase):
         book.apply(upd(state="delivered", source="companion", tns=["TH65019GX2703H0"]), NOW)
         self.assertEqual(book.orders["lazada:O1"].state, "delivered")
 
+    def test_a_mail_that_names_only_the_reference_closes_the_order(self):
+        book = orders.OrderBook()
+        book.apply(upd(state="in_transit", tns=["LXBTH000276723791", "TH65019GX2703H0"]), NOW)
+        book.apply_parcel_state("TH65019GX2703H0", "in_transit", NOW)
+        book.apply(upd(state="delivered", tns=["LXBTH000276723791"]), NOW)
+        self.assertEqual(book.orders["lazada:O1"].state, "delivered")
+
+    def test_aliexpress_waits_for_a_package_without_scans(self):
+        book = orders.OrderBook()
+        book.apply(upd("aliexpress", state="in_transit", tns=["AP00100000000001"]), NOW)
+        book.apply(upd("aliexpress", state="in_transit", tns=["AP00100000000002"]), NOW)
+        book.apply(upd("aliexpress", state="delivered", tns=["AP00100000000001"]), NOW)
+        self.assertNotEqual(book.orders["aliexpress:O1"].state, "delivered")
+
+    def test_two_numbers_of_one_parcel_become_one(self):
+        book = orders.OrderBook()
+        book.apply(upd("aliexpress", state="in_transit", tns=["AP00100000000001"]), NOW)
+        book.apply_parcel_state("AP00100000000001", "in_transit", NOW)
+        book.apply(upd("aliexpress", state="delivered", tns=["864981934445"]), NOW)
+        self.assertEqual(book.orders["aliexpress:O1"].state, "in_transit")
+        changed = book.merge_parcel("864981934445", "AP00100000000001", NOW)
+        self.assertEqual((book.orders["aliexpress:O1"].state, book.orders["aliexpress:O1"].parcels), ("delivered", ["AP00100000000001"]))
+        self.assertEqual(len(changed), 1)
+
     def test_a_returned_parcel_is_not_overwritten(self):
         book = self.two(b="returned")
         self.assertNotIn("TH222222222222", book.delivered_parcels())
@@ -278,12 +302,19 @@ class PendingSyncTest(unittest.TestCase):
         self.assertFalse(self.p.wants_discovery("shopee"))
 
     def test_silence_is_reported_once(self):
-        self.assertEqual([self.p.hour_without_answer("shopee") for _ in range(5)], [False] * 5)
+        self.assertEqual([self.p.hour_without_answer("shopee", 10) for _ in range(5)], [False] * 5)
         out = []
         for _ in range(5):
             self.p.sent("shopee", False)
-            out.append(self.p.hour_without_answer("shopee"))
+            out.append(self.p.hour_without_answer("shopee", 10))
         self.assertEqual(out, [False, False, True, False, False])
+
+    def test_a_silent_evening_is_no_alarm_in_the_morning(self):
+        self.p.sent("shopee", False)
+        self.p.hour_without_answer("shopee", 17)
+        self.p.hour_without_answer("shopee", 18)
+        self.assertFalse(self.p.hour_without_answer("shopee", 7))
+        self.assertFalse(self.p.hour_without_answer("shopee", 8))
 
 
 if __name__ == "__main__":

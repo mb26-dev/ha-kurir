@@ -422,12 +422,13 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         if days <= 0:
             return []
         cutoff = dt_util.utcnow() - timedelta(days=days)
+        closed = closed_parcels(self.parcels, self.orders.orders.values())
         old: list[str] = []
         for tn, parcel in self.parcels.items():
             track = parcel.get("track") or {}
-            if track.get("status") not in (STATUS_DELIVERED, STATUS_RETURNED):
+            if track.get("status") not in (STATUS_DELIVERED, STATUS_RETURNED) and tn not in closed:
                 continue
-            when = _parse(track.get("delivered_at") or track.get("time") or "")
+            when = _parse(track.get("delivered_at") or track.get("time") or parcel.get("added") or "")
             if when and when < cutoff:
                 old.append(tn)
         return old
@@ -505,7 +506,20 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if old.get("status") != merged.status or old.get("time") != merged.time:
                 news = True
                 self._fire_event(parcel, old.get("status"), merged)
+            if merged.alias and merged.alias in self.parcels and merged.alias != tn:
+                news = True
+                self._merge_alias(tn, merged.alias)
         return news
+
+    def _merge_alias(self, tn: str, second: str) -> None:
+        """A mail named the local courier's number before Cainiao did: the two parcels are one."""
+        gone = self.parcels.pop(second)
+        for order, previous in self.orders.merge_parcel(second, tn, dt_util.now().isoformat()):
+            self._fire_order_event(order, previous, "courier")
+        if gone.get("track"):
+            self._apply_results({tn: replace(TrackResult.from_dict(gone["track"]), tracking_number=tn, alias=second)})
+        for listener in self._removal_listeners:
+            listener(second)
 
     def _close_delivered_parcels(self) -> None:
         """The shop says that an order has arrived: its parcel has, too, even when the courier is late."""
@@ -603,6 +617,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         source are linked to them and tracked as parcels. Saved before returning, so a caller may
         mark its source item (e.g. a mail) as processed afterwards.
         """
+        if self.closed:
+            return []
         now = dt_util.now().isoformat()
         # A parcel that is known by its other number stays one parcel.
         update = replace(update, tracking_numbers=[resolve_alias(self.parcels, tn) for tn in update.tracking_numbers])

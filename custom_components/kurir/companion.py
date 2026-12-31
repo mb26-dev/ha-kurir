@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 import re
 from typing import Any
 
-from .carriers import find_tracking_numbers, normalize_tracking_number
+from .carriers import find_tracking_numbers, is_reference, normalize_tracking_number
 from .const import ORDER_FINAL
 from .mailparse import _GENERIC_STATES, _TH_STATES
 from .orders import OrderBook, OrderItem, OrderUpdate
@@ -239,7 +239,7 @@ def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpda
                 )
             )
         status = ORDER_TO_PARCEL.get(state, "")
-        for tn in tns[:1]:
+        for tn in [t for t in tns if not is_reference(t)][:1]:
             if parsed["events"] or status:
                 parcels.append({"tracking_number": tn, "status": status, "events": parsed["events"], "shop": shop})
     for closed in data.get("closed_items") or []:
@@ -356,8 +356,12 @@ class PendingSyncs:
             return None
         return self._open[shop] if hour in SYNC_HOURS_ALL else None
 
-    def hour_without_answer(self, shop: str) -> bool:
+    def hour_without_answer(self, shop: str, hour: int) -> bool:
         """Call before the next hourly command. True exactly when the app has been silent for too long."""
+        if hour == SYNC_HOURS_ALL.start:
+            # Nothing was asked in the night: the count starts again.
+            self._silent.pop(shop, None)
+            return False
         if shop not in self._open:
             return False
         self._silent[shop] = self._silent.get(shop, 0) + 1

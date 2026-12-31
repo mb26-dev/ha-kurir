@@ -155,6 +155,9 @@ class MailPoller:
         handles: list[str] = []
         failed: Exception | None = None
         for handle, _raw, msg in rows:
+            if self.coordinator.closed:
+                # Unloaded meanwhile: the reloaded entry reads the rest.
+                break
             try:
                 update = parse_mail(msg)
                 if update is not None and self._wants_ai(update):

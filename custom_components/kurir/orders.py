@@ -226,8 +226,9 @@ class OrderBook:
                 proposed = ORDER_CANCELLED
             if proposed == ORDER_DELIVERED and self._others_on_the_way(order, update.tracking_numbers):
                 for raw in update.tracking_numbers:
-                    tn = normalize_tracking_number(raw)
-                    self.parcel_states[tn], self._arrived[tn] = STATUS_DELIVERED, when
+                    if not is_reference(raw):
+                        tn = normalize_tracking_number(raw)
+                        self.parcel_states[tn], self._arrived[tn] = STATUS_DELIVERED, when
                 proposed = ""
             if proposed:
                 self._set_state(order, proposed, update.source in SHOP_SOURCES, update.source, when)
@@ -314,6 +315,24 @@ class OrderBook:
             "parcel_states": dict(self.parcel_states),
         }
 
+    def merge_parcel(self, second: str, tn: str, now: str) -> list[tuple[Order, str]]:
+        """Two numbers turned out to be one parcel: keep tn. Returns the orders whose state changed."""
+        state = self.parcel_states.pop(second, "")
+        if second in self._arrived:
+            self._arrived[tn] = self._arrived.pop(second)
+        if state == STATUS_DELIVERED:
+            self.parcel_states[tn] = state
+        changed: list[tuple[Order, str]] = []
+        for order in self.orders.values():
+            if second not in order.parcels:
+                continue
+            order.parcels = list(dict.fromkeys(tn if p == second else p for p in order.parcels))
+            previous = order.state
+            self._derive_from_parcels(order, now)
+            if order.state != previous:
+                changed.append((order, previous))
+        return changed
+
     def prune(self, now: str, days: int, tracked: set[str]) -> int:
         """Forget orders closed more than days ago, and the status of parcels nobody needs. Returns the number of orders."""
         old = [
@@ -382,9 +401,15 @@ class OrderBook:
 
     def _others_on_the_way(self, order: Order, named: list[str]) -> bool:
         """A source names some parcels of the order as delivered: is another one still to come?"""
-        arrived = {normalize_tracking_number(tn) for tn in named} - {""}
+        arrived = {normalize_tracking_number(tn) for tn in named if not is_reference(tn)} - {""}
+        if not arrived:
+            return False
+        done = {STATUS_DELIVERED, STATUS_RETURNED}
+        if order.shop != "aliexpress":
+            # A number nobody has seen a scan of may be an old one; then the word of the shop counts.
+            done.add("")
         rest = [tn for tn in order.parcels if tn not in arrived and not is_reference(tn)]
-        return bool(arrived) and any(self.parcel_states.get(tn) not in (None, STATUS_DELIVERED, STATUS_RETURNED) for tn in rest)
+        return any(self.parcel_states.get(tn, "") not in done for tn in rest)
 
     def _derive_from_parcels(self, order: Order, when: str) -> None:
         if not order.parcels or order.state in ORDER_FINAL:

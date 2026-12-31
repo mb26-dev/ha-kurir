@@ -94,6 +94,10 @@ class CompanionLink:
         discover = discover or self.pending.wants_discovery(shop)
         cmd = sync_command(shop, open_items(self.coordinator.orders, shop), discover, f"{now:%Y%m%d%H%M%S}")
         if cmd is None:
+            # The last open order is closed: there is nothing left to ask for.
+            self.pending.answered(shop)
+            if cancel := self._timers.pop(shop, None):
+                cancel()
             return False
         self.last_request[shop] = now
         self.pending.sent(shop, discover)
@@ -107,7 +111,7 @@ class CompanionLink:
         if hour not in SYNC_HOURS_ALL:
             return
         for shop in APP_SHOPS:
-            if self.pending.hour_without_answer(shop):
+            if self.pending.hour_without_answer(shop, hour):
                 self.hass.bus.async_fire(
                     EVENT_SOURCE_FAILED,
                     {"kind": "source_failed", "source": f"Kurir Companion ({shop})", "error": "the app does not answer (tablet off or no connection)"},
