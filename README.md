@@ -8,7 +8,7 @@ Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) �
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b19"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b20"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -25,7 +25,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **Health you can see** – one diagnostic sensor per mailbox (`ok`, `error`, `auth_failed`), a repair issue after three failed checks and a re-authentication flow when the password changes.
 - **Optional AI item names** – with an AI task entity, Thai or Chinese item names become short English ones. The AI never decides a status or a number.
 - **Live status per parcel** – last scan with place and time, a 4-step progress bar (Ordered → Packed → Shipped → Delivered) and the full scan history.
-- **AliExpress parcels** – Cainiao package numbers (`AP…`, `LP…`) are tracked from the warehouse in China through export and import customs to the local courier, without an account.
+- **AliExpress parcels** – Cainiao package numbers (`AP…`, `LP…`) are tracked from the warehouse in China through export and import customs to the local courier, without an account. Kurir links each package to its orders from the shop's mails.
 - **Readable places** – Thai province names and the Chinese place names of cross-border parcels (e.g. `浙江,嘉兴市`) are shown in English (`Zhejiang, Jiaxing`); unknown Chinese places show as `China`.
 - **Failed delivery attempts** are a status of their own (`failed_attempt`) and are shown in red.
 - **Own icon set** – every status, sorting hubs, the shops and the card header have their own glowing icons, made for dark dashboards. See [Icons](#icons).

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -18,7 +19,9 @@ from .carriers import (
     CourierBlocked,
     CourierError,
     CourierNotFound,
+    CourierUnreachable,
     TrackResult,
+    carrier_for,
     detect_carrier,
     fetch_cainiao,
     fetch_etrackings,
@@ -28,12 +31,13 @@ from .carriers import (
     imported_track,
     merge_tracks,
     normalize_tracking_number,
+    resolve_alias,
     spx_country,
 )
 from .notify_orders import EVENT_ORDER_STUCK
 from .ai_names import async_translate, naming_requests
 from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_key, order_rows
-from .polling import FAST_POLL, covered_by_app, fast_cainiao, fast_spx, maybe_spx
+from .polling import FAST_POLL, closed_parcels, covered_by_app, fast_cainiao, fast_spx, maybe_spx
 from .quota import day_allows, quota_period_end, quota_period_start
 from .const import (
     CONF_AI_TASK,
@@ -75,6 +79,8 @@ _LOGGER = logging.getLogger(__name__)
 ETRACKINGS_MIN_GAP = timedelta(hours=6)
 # A parcel eTrackings did not know is not asked again before this.
 ETRACKINGS_NOT_FOUND_GAP = timedelta(hours=24)
+# Closed orders are kept this long. Much longer than mails are searched, so that none comes back as a new order.
+KEEP_ORDERS_DAYS = 180
 
 
 class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
@@ -103,6 +109,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.mail_poller: Any = None
         self.companion: Any = None
         self._stuck_sent: set[str] = set()
+        self.closed = False
 
     # ------------------------------------------------------------------ config
 
@@ -142,9 +149,10 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         """Tell once per quiet spell when an order has had no news for too long."""
         now = dt_util.now().isoformat()
         days = self.stuck_days
-        for order in self.orders.orders.values():
-            mark = f"{order.key}@{order.last_activity or order.state_since}"
-            if not self.orders.stuck(order, now, days) or mark in self._stuck_sent:
+        stuck = {f"{o.key}@{o.last_activity or o.state_since}": o for o in self.orders.orders.values() if self.orders.stuck(o, now, days)}
+        self._stuck_sent &= set(stuck)
+        for mark, order in stuck.items():
+            if mark in self._stuck_sent:
                 continue
             self._stuck_sent.add(mark)
             self.hass.bus.async_fire(
@@ -175,14 +183,23 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             if track:
                 parcel["track"] = TrackResult.from_dict(track).as_dict()
         self.etrackings_usage = stored.get("etrackings_usage", {"month": "", "count": 0})
+        self._stuck_sent = set(stored.get("stuck_sent") or [])
+
+    @callback
+    def async_close(self) -> None:
+        """The entry is unloaded: a task that is still running must not overwrite what its successor stores."""
+        self.closed = True
 
     async def _async_save(self) -> None:
+        if self.closed:
+            return
         await self._store.async_save(
             {
                 "version": 2,
                 "parcels": self.parcels,
                 "etrackings_usage": self.etrackings_usage,
                 "order_book": self.orders.as_dict(),
+                "stuck_sent": sorted(self._stuck_sent),
             }
         )
 
@@ -260,7 +277,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         The parcel is added if it is not tracked yet. The courier API and eTrackings
         stay active; their events and the imported ones are merged.
         """
-        tn = normalize_tracking_number(tracking_number)
+        tn = resolve_alias(self.parcels, tracking_number)
         if not tn:
             raise ValueError("Empty tracking number")
         added = False
@@ -292,15 +309,18 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.async_update_listeners()
         return {"added": added, "status": merged.status, "events": len(merged.events)}
 
-    @callback
-    def async_mark_app_seen(self, shop: str, order_numbers: list[str]) -> None:
+    async def async_mark_app_seen(self, shop: str, order_numbers: list[str]) -> None:
         """The companion app has just read these orders: their parcels need no paid fallback for now."""
         now = dt_util.utcnow().isoformat()
+        seen = False
         for number in order_numbers:
             order = self.orders.orders.get(order_key(shop, number))
             for tn in order.parcels if order else ():
                 if tn in self.parcels:
                     self.parcels[tn]["app_seen"] = now
+                    seen = True
+        if seen:
+            await self._async_save()
 
     def track_of(self, tracking_number: str) -> TrackResult | None:
         """Last known tracking state of a parcel."""
@@ -358,7 +378,9 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         )
 
     async def _query_etrackings(self, session: Any, tn: str, carrier: str) -> TrackResult | None:
-        parcel = self.parcels[tn]
+        parcel = self.parcels.get(tn)
+        if parcel is None or tn in closed_parcels(self.parcels, self.orders.orders.values()):
+            return None
         if covered_by_app(parcel, dt_util.utcnow()):
             return None
         last = _parse(parcel.get("etrackings_last") or "")
@@ -373,11 +395,19 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         if not courier_key:
             return None
         key, secret = self.etrackings_key  # type: ignore[misc]
+        before = parcel.get("etrackings_last") or ""
         parcel["etrackings_last"] = dt_util.utcnow().isoformat()
-        self.etrackings_usage["count"] += 1
-        self.etrackings_usage["day_count"] = int(self.etrackings_usage.get("day_count", 0)) + 1
+        # Counted before the request, so that parallel calls cannot use more than the quota.
+        usage = self.etrackings_usage
+        usage["count"] += 1
+        usage["day_count"] = int(usage.get("day_count", 0)) + 1
         try:
             result = await fetch_etrackings(session, key, secret, courier_key, tn, carrier)
+        except CourierUnreachable:
+            usage["count"] -= 1
+            usage["day_count"] -= 1
+            parcel["etrackings_last"] = before
+            raise
         except CourierNotFound:
             # Not known yet: step back for a day so the daily allowance goes to parcels with data.
             parcel["etrackings_not_found"] = dt_util.utcnow().isoformat()
@@ -387,7 +417,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         return result
 
     def _cleanup_delivered(self) -> list[str]:
-        """Drop parcels delivered longer ago than the keep period."""
+        """Drop parcels delivered or returned longer ago than the keep period."""
         days = self.keep_delivered_days
         if days <= 0:
             return []
@@ -395,7 +425,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         old: list[str] = []
         for tn, parcel in self.parcels.items():
             track = parcel.get("track") or {}
-            if track.get("status") != STATUS_DELIVERED:
+            if track.get("status") not in (STATUS_DELIVERED, STATUS_RETURNED):
                 continue
             when = _parse(track.get("delivered_at") or track.get("time") or "")
             if when and when < cutoff:
@@ -516,8 +546,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 for tn in sorted(
                     batch,
                     key=lambda n: (
-                        bool(self.parcels[n].get("etrackings_not_found")),
-                        self.parcels[n].get("etrackings_last") or "",
+                        bool(self.parcels.get(n, {}).get("etrackings_not_found")),
+                        self.parcels.get(n, {}).get("etrackings_last") or "",
                     ),
                 ):
                     try:
@@ -558,6 +588,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
         self.last_errors = errors
         self._check_stuck()
+        self.orders.prune(dt_util.now().isoformat(), max(KEEP_ORDERS_DAYS, self.keep_delivered_days), set(self.parcels))
         if errors:
             _LOGGER.debug("Kurir update finished with errors: %s", errors)
         await self._async_save()
@@ -573,6 +604,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         mark its source item (e.g. a mail) as processed afterwards.
         """
         now = dt_util.now().isoformat()
+        # A parcel that is known by its other number stays one parcel.
+        update = replace(update, tracking_numbers=[resolve_alias(self.parcels, tn) for tn in update.tracking_numbers])
         changed = self.orders.apply(update, now)
         name = update.items[0].name if update.items else ""
         for number in update.order_numbers:
@@ -586,7 +619,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             norm = normalize_tracking_number(tn)
             if not norm:
                 continue
-            carrier = detect_carrier(norm)
+            linked = any(norm in order.parcels for order in self.orders.orders.values())
+            carrier = carrier_for(norm, update.shop) if linked else detect_carrier(norm)
             if norm not in self.parcels and carrier:
                 self.parcels[norm] = {
                     "tracking_number": norm,
@@ -616,7 +650,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.async_update_listeners()
         if added:
             await self.async_request_refresh()
-        self.hass.async_create_task(self.async_name_items())
+        self.config_entry.async_create_background_task(self.hass, self.async_name_items(), "kurir_name_items")
         return changed
 
     async def async_remove_order(self, shop: str, order_number: str) -> bool:

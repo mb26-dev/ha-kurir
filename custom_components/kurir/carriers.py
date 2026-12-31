@@ -367,6 +367,10 @@ class CourierError(Exception):
     """The courier request failed."""
 
 
+class CourierUnreachable(CourierError):
+    """There was no connection at all: the request was never sent."""
+
+
 class CourierNotFound(CourierError):
     """The courier (or eTrackings) does not know this tracking number (yet)."""
 
@@ -396,6 +400,8 @@ class TrackResult:
     delivered_at: str = ""
     source: str = ""
     events: list[TrackEvent] = field(default_factory=list)
+    # The same parcel's number at the local courier, as far as the source names it.
+    alias: str = ""
 
     @property
     def step(self) -> int:
@@ -425,6 +431,7 @@ class TrackResult:
             delivered_at=data.get("delivered_at", ""),
             source=data.get("source", ""),
             events=events,
+            alias=data.get("alias", ""),
         )
 
 
@@ -485,6 +492,40 @@ def detect_carrier(tracking_number: str) -> str | None:
         if match and match.group(1) == tn:
             return carrier
     return None
+
+
+# Lazada's own reference of a package (LXBTH...), shown next to the number of the courier. Nobody scans it.
+_REFERENCE = re.compile(r"^LXB[A-Z]{2}\d+$")
+
+
+def is_reference(tracking_number: str) -> bool:
+    """True for a shop's package reference, which never gets a status of its own."""
+    return bool(_REFERENCE.match(normalize_tracking_number(tracking_number)))
+
+
+def carrier_for(tracking_number: str, shop: str) -> str | None:
+    """Carrier of a parcel that a shop has named for an order; None when the number is no parcel."""
+    tn = normalize_tracking_number(tracking_number)
+    if shop == "aliexpress":
+        # Cainiao knows every number of AliExpress' mails, also the one of the local courier.
+        return CARRIER_CAINIAO if len(re.findall(r"\d", tn)) >= 6 else None
+    known = detect_carrier(tn)
+    if known:
+        return known
+    return "other" if len(re.findall(r"\d", tn)) >= 6 and not is_reference(tn) else None
+
+
+def resolve_alias(parcels: dict[str, dict[str, Any]], tracking_number: str) -> str:
+    """The tracked parcel that has this number as its second one (the local courier's), else the number itself."""
+    tn = normalize_tracking_number(tracking_number)
+    if tn in parcels:
+        return tn
+    return next((key for key, p in parcels.items() if (p.get("track") or {}).get("alias") == tn), tn)
+
+
+def never_sent(err: BaseException) -> bool:
+    """True when no connection was made, so that a request cannot have been counted by the service."""
+    return any(cls.__name__ == "ClientConnectorError" for cls in type(err).__mro__)
 
 
 def find_tracking_numbers(text: str) -> list[tuple[str, str]]:
@@ -807,6 +848,8 @@ def parse_cainiao(payload: dict[str, Any]) -> dict[str, TrackResult]:
         else:
             status = STATUS_PACKED
         result = TrackResult(tracking_number=tn, carrier=CARRIER_CAINIAO, status=status, source="Cainiao", events=events)
+        alias = normalize_tracking_number(item.get("copyRealMailNo") or "")
+        result.alias = alias if alias != tn else ""
         if events:
             result.event, result.location, result.time = events[0].event, events[0].location, events[0].time
         else:
@@ -915,6 +958,8 @@ async def fetch_etrackings(
     except CourierError:
         raise
     except Exception as err:  # noqa: BLE001
+        if never_sent(err):
+            raise CourierUnreachable(f"eTrackings not reachable: {err}") from err
         raise CourierError(f"eTrackings request failed: {err}") from err
     return parse_etrackings(tracking_number, carrier or CARRIER_ETRACKINGS, payload)
 
@@ -1050,6 +1095,7 @@ def merge_tracks(old: TrackResult | None, new: TrackResult) -> TrackResult:
         status=status,
         source=" + ".join(sources),
         events=events,
+        alias=new.alias or old.alias,
     )
     if events:
         result.event, result.location, result.time = events[0].event, events[0].location, events[0].time

@@ -11,6 +11,7 @@ from .const import (
     CARRIER_FLASH,
     CARRIER_SPX,
     ORDER_FAILED_ATTEMPT,
+    ORDER_FINAL,
     ORDER_OUT_FOR_DELIVERY,
     STATUS_DELIVERED,
     STATUS_FAILED_ATTEMPT,
@@ -90,3 +91,12 @@ def covered_by_app(parcel: dict[str, Any], now: datetime) -> bool:
         if seen.tzinfo is not None and now - seen < APP_FRESH:
             return True
     return False
+
+
+def closed_parcels(parcels: dict[str, dict[str, Any]], orders: Iterable[Order]) -> set[str]:
+    """Parcels without news to expect: on their way back, or all their orders are closed. No paid request for them."""
+    linked: dict[str, bool] = {}
+    for order in orders:
+        for tn in order.parcels:
+            linked[tn] = linked.get(tn, True) and order.state in ORDER_FINAL
+    return {tn for tn, p in parcels.items() if (p.get("track") or {}).get("status") == STATUS_RETURNED or linked.get(tn, False)}

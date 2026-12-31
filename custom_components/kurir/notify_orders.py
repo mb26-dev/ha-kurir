@@ -135,6 +135,10 @@ def build_message(lang: str, event: dict[str, Any], enabled: Iterable[str]) -> t
 async def async_setup(hass: Any, entry: Any) -> None:
     """Send the selected kinds of news to the selected notify services."""
     from homeassistant.core import Event, callback
+    from homeassistant.helpers.start import async_at_started
+
+    # While Home Assistant starts, the notify services may still be missing: keep the news until they are there.
+    waiting: list[dict[str, Any]] | None = []
 
     async def _send(event_data: dict[str, Any]) -> None:
         targets = list(entry.options.get(CONF_NOTIFY_TARGETS) or [])
@@ -156,15 +160,30 @@ async def async_setup(hass: Any, entry: Any) -> None:
                 _LOGGER.warning("Kurir could not notify %s: %s", target, err)
 
     @callback
+    def _tell(event_data: dict[str, Any]) -> None:
+        if waiting is not None:
+            waiting.append(event_data)
+        else:
+            hass.async_create_task(_send(event_data))
+
+    @callback
+    def _started(_hass: Any) -> None:
+        nonlocal waiting
+        news, waiting = waiting or [], None
+        for event_data in news:
+            _tell(event_data)
+
+    @callback
     def _on_order(event: Event) -> None:
         if event.data.get("previous_state") == event.data.get("state"):
             return
-        hass.async_create_task(_send(dict(event.data, kind="order")))
+        _tell(dict(event.data, kind="order"))
 
     @callback
     def _on_other(event: Event) -> None:
-        hass.async_create_task(_send(dict(event.data)))
+        _tell(dict(event.data))
 
     entry.async_on_unload(hass.bus.async_listen(EVENT_ORDER_UPDATE, _on_order))
     entry.async_on_unload(hass.bus.async_listen(EVENT_SOURCE_FAILED, _on_other))
     entry.async_on_unload(hass.bus.async_listen(EVENT_ORDER_STUCK, _on_other))
+    entry.async_on_unload(async_at_started(hass, _started))

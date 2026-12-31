@@ -18,7 +18,7 @@ from .orders import OrderBook, OrderItem, OrderUpdate
 _MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 _TIME_LINE = re.compile(r"^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?(?:\s+(\d{4}))?,?\s+(\d{1,2}):(\d{2})$")
 _PLACE = re.compile(r"\[([^\[\]]+)\]\s*$")
-_ORDER_NO = re.compile(r"(?:order\s*(?:no\.?|number|id|#)|หมายเลขคำสั่งซื้อ|เลขที่คำสั่งซื้อ)\s*[:#]?\s*(#?[0-9A-Z]{14,20})", re.I)
+_ORDER_NO = re.compile(r"(?:order\s*(?:no\.?|number|id|#)|หมายเลขคำสั่งซื้อ|เลขที่คำสั่งซื้อ)\s*[:#]?\s*#?((?=[0-9A-Z]*\d)[0-9A-Z]{14,20})\b", re.I)
 _HEADERS = ("delivery detail", "tracking detail", "รายละเอียดการจัดส่ง", "ข้อมูลการจัดส่ง")
 
 # Order states the companion reports, as parcel statuses for the courier timeline.
@@ -33,7 +33,7 @@ ORDER_TO_PARCEL = {
     "returned": "returned",
 }
 _PARCEL_NEWS = ("delivered", "failed_attempt", "out_for_delivery", "returned")
-_NUMBER = re.compile(r"#?[0-9A-Z]{12,20}")
+_NUMBER = re.compile(r"[0-9A-Z]{12,20}")
 
 
 def classify(text: str) -> str:
@@ -48,13 +48,16 @@ def _when(day: str, mon: str, year: str | None, hh: str, mm: str, now: datetime)
     month = _MONTHS.get(mon.lower()[:3])
     if not month:
         return ""
-    y = int(year) if year else now.year
-    if not year and month > now.month + 1:
-        y -= 1
-    try:
-        return datetime(y, month, int(day), int(hh), int(mm)).isoformat()
-    except ValueError:
-        return ""
+    # Without a year: the latest one in which the date has already come (a scan abroad may be some hours ahead).
+    latest = now.replace(tzinfo=None) + timedelta(days=2)
+    for y in [int(year)] if year else range(now.year + 1, now.year - 5, -1):
+        try:
+            when = datetime(y, month, int(day), int(hh), int(mm))
+        except ValueError:
+            continue
+        if year or when <= latest:
+            return when.isoformat()
+    return ""
 
 
 def _with_zone(value: str, now: str) -> str:
@@ -157,8 +160,13 @@ def parse_tracking_text(text: str, now: str) -> dict[str, Any]:
     return {"state": state, "tracking_number": found[0][0] if found else "", "events": events}
 
 
+def _plain_number(value: Any) -> str:
+    """An order number the way Kurir keeps it: upper case, without '#'."""
+    return str(value or "").strip().lstrip("#").strip().upper()
+
+
 def _order_number(entry: dict[str, Any]) -> str:
-    number = str(entry.get("order_number") or "").strip()
+    number = _plain_number(entry.get("order_number"))
     if number:
         return number
     for key in ("detail_text", "tracking_text", "list_entry"):
@@ -235,10 +243,10 @@ def companion_to_updates(data: dict[str, Any], now: str) -> tuple[list[OrderUpda
             if parsed["events"] or status:
                 parcels.append({"tracking_number": tn, "status": status, "events": parsed["events"], "shop": shop})
     for closed in data.get("closed_items") or []:
-        number = str(closed.get("order_number") or "").strip()
+        number = _plain_number(closed.get("order_number"))
         if number:
             updates.append(
-                OrderUpdate(shop=shop, order_numbers=[number], state=str(closed.get("state") or "cancelled"), source="companion", time=now)
+                OrderUpdate(shop=shop, order_numbers=[number], state=str(closed.get("state") or "cancelled").lower(), source="companion", time=now)
             )
     return updates, parcels
 
@@ -313,3 +321,44 @@ def push_sync(update: OrderUpdate | None, text: str, hour: int) -> tuple[bool, b
     if classify(text) or numbers:
         return True, True
     return False, False
+
+
+# So long without an answer, a command counts as lost: the tablet slept and its connection was gone.
+ANSWER_WAIT = timedelta(minutes=3)
+SILENT_HOURS_FOR_ALERT = 3
+
+
+class PendingSyncs:
+    """Commands the app has not answered yet, by shop. The app answers every one, also when it skips the sync."""
+
+    def __init__(self) -> None:
+        self._open: dict[str, bool] = {}
+        self._silent: dict[str, int] = {}
+
+    def wants_discovery(self, shop: str) -> bool:
+        """True while a search for new orders has not been answered."""
+        return self._open.get(shop, False)
+
+    def sent(self, shop: str, discover: bool) -> None:
+        self._open[shop] = discover or self.wants_discovery(shop)
+
+    def answered(self, shop: str) -> None:
+        self._open.pop(shop, None)
+        self._silent.pop(shop, None)
+
+    def retry(self, shop: str, hour: int, app_busy: bool) -> bool | None:
+        """Whether to search for new orders in the next try; None when nothing has to be sent again."""
+        if shop not in self._open:
+            return None
+        if app_busy:
+            # It works on a command or waits for the tablet: commands do arrive.
+            self.answered(shop)
+            return None
+        return self._open[shop] if hour in SYNC_HOURS_ALL else None
+
+    def hour_without_answer(self, shop: str) -> bool:
+        """Call before the next hourly command. True exactly when the app has been silent for too long."""
+        if shop not in self._open:
+            return False
+        self._silent[shop] = self._silent.get(shop, 0) + 1
+        return self._silent[shop] == SILENT_HOURS_FOR_ALERT

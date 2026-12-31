@@ -73,7 +73,7 @@ class MailPoller:
         self._unsub = async_track_time_interval(
             self.hass, self._async_tick, timedelta(seconds=MAIL_POLL_SECONDS), name="Kurir mail poll"
         )
-        self.hass.async_create_background_task(self.async_run(), "kurir mail first run")
+        self.coordinator.config_entry.async_create_background_task(self.hass, self.async_run(), "kurir mail first run")
 
     @callback
     def async_stop(self) -> None:
@@ -86,7 +86,7 @@ class MailPoller:
 
     async def async_run(self) -> None:
         """Check every mailbox once. A run that is still busy makes the next tick skip."""
-        if self._lock.locked():
+        if self._lock.locked() or self.coordinator.closed:
             return
         async with self._lock:
             for box in self.boxes:
@@ -153,14 +153,26 @@ class MailPoller:
         if not rows:
             return 0
         handles: list[str] = []
+        failed: Exception | None = None
         for handle, _raw, msg in rows:
-            update = parse_mail(msg)
-            if update is not None and self._wants_ai(update):
-                update = await async_translate(self.hass, self._ai_entity, update, msg.text)
-            if update is not None:
-                # Saved inside; a crash before marking only means the mail is read again,
-                # which the forward-only order book shrugs off.
-                await self.coordinator.async_apply_order_update(update)
+            try:
+                update = parse_mail(msg)
+                if update is not None and self._wants_ai(update):
+                    update = await async_translate(self.hass, self._ai_entity, update, msg.text)
+                if update is not None:
+                    # Saved inside; a crash before marking only means the mail is read again,
+                    # which the forward-only order book shrugs off.
+                    await self.coordinator.async_apply_order_update(update)
+            except Exception as err:  # noqa: BLE001 - this mail stays unmarked and is read again, the others go on
+                _LOGGER.warning("Kurir could not use the mail \"%s\": %s", msg.subject[:80], err)
+                failed = err
+                continue
+            if self.coordinator.closed:
+                # Unloaded meanwhile: nothing was stored, the reloaded entry reads this mail again.
+                break
             handles.append(handle)
-        await self.hass.async_add_executor_job(fetcher.mark_done, handles)
+        if handles:
+            await self.hass.async_add_executor_job(fetcher.mark_done, handles)
+        if failed is not None:
+            raise failed
         return len(handles)

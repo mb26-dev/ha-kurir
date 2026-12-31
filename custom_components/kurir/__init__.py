@@ -202,6 +202,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: KurirConfigEntry) -> boo
     """Set up Kurir from a config entry."""
     coordinator = KurirCoordinator(hass, entry)
     await coordinator.async_load()
+    entry.async_on_unload(coordinator.async_close)
+    # Before the first refresh: news it finds must reach the listeners.
+    await async_setup_notifications(hass, entry)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     coordinator.mail_poller = MailPoller(hass, coordinator, mailbox_configs(dict(entry.options)))
@@ -209,7 +212,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: KurirConfigEntry) -> boo
     coordinator.mail_poller.async_start()
     entry.async_on_unload(coordinator.mail_poller.async_stop)
     entry.async_on_unload(coordinator.async_start_fast_poll())
-    await async_setup_notifications(hass, entry)
     coordinator.companion = CompanionLink(hass, coordinator)
     for unsub in coordinator.companion.async_start():
         entry.async_on_unload(unsub)

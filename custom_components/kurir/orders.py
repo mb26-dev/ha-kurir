@@ -80,7 +80,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 
-from .carriers import normalize_tracking_number
+from .carriers import is_reference, normalize_tracking_number
 from .const import ORDER_SHOPS, ORDER_STATES, STUCK_DAYS
 
 # Sources that speak for the shop (may cancel / return an order)
@@ -167,6 +167,18 @@ def _parse(value: str) -> datetime | None:
         return None
 
 
+def _latest(a: str, b: str) -> str:
+    """The later of two ISO times, whatever their zones are."""
+    first, second = _parse(a), _parse(b)
+    if first is None or second is None:
+        return b if first is None else a
+    if first.tzinfo is None:
+        first = first.replace(tzinfo=second.tzinfo)
+    elif second.tzinfo is None:
+        second = second.replace(tzinfo=first.tzinfo)
+    return a if first >= second else b
+
+
 def _age(value: str, now: str) -> timedelta | None:
     """Time from value to now. A time without a zone counts as local (the zone of now)."""
     then, cur = _parse(value), _parse(now)
@@ -185,6 +197,8 @@ class OrderBook:
     def __init__(self) -> None:
         self.orders: dict[str, Order] = {}
         self.parcel_states: dict[str, str] = {}
+        # Parcels a shop has named as delivered while other parcels of the order are still on their way.
+        self._arrived: dict[str, str] = {}
 
     # ------------------------------------------------------------- updates
 
@@ -210,6 +224,11 @@ class OrderBook:
             proposed = update.state
             if order.items and all(i.cancelled for i in order.items):
                 proposed = ORDER_CANCELLED
+            if proposed == ORDER_DELIVERED and self._others_on_the_way(order, update.tracking_numbers):
+                for raw in update.tracking_numbers:
+                    tn = normalize_tracking_number(raw)
+                    self.parcel_states[tn], self._arrived[tn] = STATUS_DELIVERED, when
+                proposed = ""
             if proposed:
                 self._set_state(order, proposed, update.source in SHOP_SOURCES, update.source, when)
             self._derive_from_parcels(order, when)
@@ -261,10 +280,11 @@ class OrderBook:
         for order in self.orders.values():
             for tn in order.parcels:
                 if order.state == ORDER_DELIVERED:
-                    done[tn] = max(done.get(tn, ""), order.state_since)
+                    done[tn] = _latest(done.get(tn, ""), order.state_since)
                 else:
                     waiting.add(tn)
-        return {tn: when for tn, when in done.items() if tn not in waiting}
+        closed = {tn: when for tn, when in done.items() if tn not in waiting and self.parcel_states.get(tn) != STATUS_RETURNED}
+        return {**closed, **self._arrived}
 
     def open_tracking_numbers(self) -> list[str]:
         out: list[str] = []
@@ -293,6 +313,19 @@ class OrderBook:
             "orders": {k: o.as_dict() for k, o in self.orders.items()},
             "parcel_states": dict(self.parcel_states),
         }
+
+    def prune(self, now: str, days: int, tracked: set[str]) -> int:
+        """Forget orders closed more than days ago, and the status of parcels nobody needs. Returns the number of orders."""
+        old = [
+            key for key, order in self.orders.items()
+            if order.state in ORDER_FINAL
+            and (age := _age(order.closed_at or order.state_since, now)) is not None and age > timedelta(days=days)
+        ]
+        for key in old:
+            del self.orders[key]
+        needed = tracked.union(*(order.parcels for order in self.orders.values()))
+        self.parcel_states = {tn: state for tn, state in self.parcel_states.items() if tn in needed}
+        return len(old)
 
     @classmethod
     def from_dict(cls, data: dict | None) -> OrderBook:
@@ -331,7 +364,7 @@ class OrderBook:
                 order.parcels.append(tn)
         if update.source and update.source not in order.sources:
             order.sources.append(update.source)
-        order.last_activity = max(order.last_activity, when) if order.last_activity else when
+        order.last_activity = _latest(order.last_activity, when)
 
     def _set_state(self, order: Order, proposed: str, shop_source: bool, source: str, when: str) -> None:
         if proposed not in ORDER_STATES:
@@ -347,12 +380,18 @@ class OrderBook:
         if new in ORDER_FINAL and not order.closed_at:
             order.closed_at = when
 
+    def _others_on_the_way(self, order: Order, named: list[str]) -> bool:
+        """A source names some parcels of the order as delivered: is another one still to come?"""
+        arrived = {normalize_tracking_number(tn) for tn in named} - {""}
+        rest = [tn for tn in order.parcels if tn not in arrived and not is_reference(tn)]
+        return bool(arrived) and any(self.parcel_states.get(tn) not in (None, STATUS_DELIVERED, STATUS_RETURNED) for tn in rest)
+
     def _derive_from_parcels(self, order: Order, when: str) -> None:
         if not order.parcels or order.state in ORDER_FINAL:
             return
-        known = [self.parcel_states.get(tn, STATUS_PENDING) for tn in order.parcels]
         if all(tn not in self.parcel_states for tn in order.parcels):
             return
+        known = [self.parcel_states.get(tn, STATUS_PENDING) for tn in order.parcels if not is_reference(tn) or tn in self.parcel_states]
         derived = state_from_parcels(known)
         if derived:
             self._set_state(order, derived, False, "courier", when)

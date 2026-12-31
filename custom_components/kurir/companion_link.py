@@ -7,10 +7,10 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.event import async_call_later, async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .companion import DISCOVER_HOURS, ORDER_TO_PARCEL, SYNC_HOURS_ALL, companion_to_updates, open_items, push_sync, push_to_update, sync_command
+from .companion import ANSWER_WAIT, DISCOVER_HOURS, ORDER_TO_PARCEL, SYNC_HOURS_ALL, PendingSyncs, companion_to_updates, open_items, push_sync, push_to_update, sync_command
 from .notify_orders import EVENT_SOURCE_FAILED
 
 if TYPE_CHECKING:
@@ -35,6 +35,8 @@ class CompanionLink:
         self.coordinator = coordinator
         self.fails: dict[str, int] = {shop: 0 for shop in APP_SHOPS}
         self.last_request: dict[str, datetime] = {}
+        self.pending = PendingSyncs()
+        self._timers: dict[str, Any] = {}
 
     def app_present(self) -> bool:
         return any(s.entity_id.startswith("sensor.kurir_companion_") for s in self.hass.states.async_all("sensor"))
@@ -45,7 +47,38 @@ class CompanionLink:
             async_track_time_change(self.hass, self._async_hourly, minute=SYNC_MINUTE, second=0),
             self.hass.bus.async_listen(EVENT_SYNC, self._async_on_sync),
             self.hass.bus.async_listen(EVENT_PUSH, self._async_on_push),
+            self._stop_timers,
         ]
+
+    @callback
+    def _stop_timers(self) -> None:
+        for cancel in self._timers.values():
+            cancel()
+        self._timers.clear()
+
+    def _app_busy(self) -> bool:
+        """The app works on a command, or waits with it until nobody uses the tablet."""
+        # A working app reports every minute; an older report is what is left of one that died during a sync.
+        fresh = dt_util.utcnow() - ANSWER_WAIT
+        return any(
+            s.attributes.get("busy") and s.last_updated > fresh
+            for s in self.hass.states.async_all("sensor") if s.entity_id.startswith("sensor.kurir_companion_")
+        )
+
+    @callback
+    def _wait_for_answer(self, shop: str) -> None:
+        if cancel := self._timers.pop(shop, None):
+            cancel()
+
+        @callback
+        def _check(_now: Any) -> None:
+            self._timers.pop(shop, None)
+            discover = self.pending.retry(shop, dt_util.now().hour, self._app_busy())
+            if discover is not None:
+                _LOGGER.debug("No answer from the companion app, asking again for %s", shop)
+                self.request_sync(shop, discover)
+
+        self._timers[shop] = async_call_later(self.hass, ANSWER_WAIT, _check)
 
     @callback
     def request_sync(self, shop: str, discover: bool = False) -> bool:
@@ -57,10 +90,14 @@ class CompanionLink:
         if not self.app_present():
             return False
         now = dt_util.utcnow()
+        # A search for new orders that was never answered is made up for.
+        discover = discover or self.pending.wants_discovery(shop)
         cmd = sync_command(shop, open_items(self.coordinator.orders, shop), discover, f"{now:%Y%m%d%H%M%S}")
         if cmd is None:
             return False
         self.last_request[shop] = now
+        self.pending.sent(shop, discover)
+        self._wait_for_answer(shop)
         self.hass.bus.async_fire(EVENT_COMMAND, cmd)
         return True
 
@@ -70,6 +107,11 @@ class CompanionLink:
         if hour not in SYNC_HOURS_ALL:
             return
         for shop in APP_SHOPS:
+            if self.pending.hour_without_answer(shop):
+                self.hass.bus.async_fire(
+                    EVENT_SOURCE_FAILED,
+                    {"kind": "source_failed", "source": f"Kurir Companion ({shop})", "error": "the app does not answer (tablet off or no connection)"},
+                )
             self.request_sync(shop, discover=hour in DISCOVER_HOURS)
 
     async def _async_on_sync(self, event: Event) -> None:
@@ -77,6 +119,9 @@ class CompanionLink:
         shop = str(data.get("shop") or "")
         if shop not in APP_SHOPS:
             return
+        self.pending.answered(shop)
+        if cancel := self._timers.pop(shop, None):
+            cancel()
         if data.get("audio_after_sync"):
             # The shop app kept playing after the sync and keeps the tablet awake: worth a look.
             _LOGGER.warning("Kurir Companion: the %s app still played audio after a sync; tablet log: %s", shop, " / ".join(map(str, (data.get("log") or [])[-8:])))
@@ -93,7 +138,7 @@ class CompanionLink:
         updates, parcels = companion_to_updates(data, dt_util.now().replace(microsecond=0).isoformat())
         for update in updates:
             await self.coordinator.async_apply_order_update(update)
-        self.coordinator.async_mark_app_seen(shop, [n for update in updates for n in update.order_numbers])
+        await self.coordinator.async_mark_app_seen(shop, [n for update in updates for n in update.order_numbers])
         for parcel in parcels:
             tn = parcel["tracking_number"]
             # Only parcels Kurir already tracks; a number alone never creates an order or a parcel.

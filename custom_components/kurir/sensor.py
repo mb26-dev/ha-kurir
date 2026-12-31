@@ -22,6 +22,7 @@ from .const import (
     ORDER_FINAL,
     STATUS_DELIVERED,
     STATUS_PENDING,
+    STATUS_RETURNED,
     STATUS_STEP,
     STATUSES,
 )
@@ -97,7 +98,7 @@ class KurirSummarySensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
 
     @property
     def native_value(self) -> int:
-        return sum(1 for row in self.coordinator.summary() if row["status"] != STATUS_DELIVERED)
+        return sum(1 for row in self.coordinator.summary() if row["status"] not in (STATUS_DELIVERED, STATUS_RETURNED))
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -105,6 +106,8 @@ class KurirSummarySensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
         counts = {status: 0 for status in STATUSES}
         for row in rows:
             counts[row["status"]] = counts.get(row["status"], 0) + 1
+        # First: this starts a new count when the quota has renewed.
+        renews = self.coordinator.etrackings_period_end if self.coordinator.etrackings_key else None
         usage = self.coordinator.etrackings_usage
         return {
             "parcels": rows,
@@ -112,7 +115,7 @@ class KurirSummarySensor(CoordinatorEntity[KurirCoordinator], SensorEntity):
             "flash_blocked": self.coordinator.flash_blocked,
             "etrackings_used_this_month": usage.get("count", 0) if self.coordinator.etrackings_key else None,
             "etrackings_limit": self.coordinator.etrackings_limit if self.coordinator.etrackings_key else None,
-            "etrackings_quota_renews": self.coordinator.etrackings_period_end if self.coordinator.etrackings_key else None,
+            "etrackings_quota_renews": renews,
             "etrackings_today": (
                 f"{usage.get('day_count', 0)}/{usage.get('day_quota', 0)}" if self.coordinator.etrackings_key else None
             ),

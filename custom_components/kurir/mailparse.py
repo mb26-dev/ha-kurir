@@ -7,14 +7,14 @@ Templates are kept per shop and country. The generic template of a shop works fo
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .carriers import DELIVERED_PHRASES, find_tracking_numbers, normalize_tracking_number
 from .mailtext import MailMessage, strip_promotions
 from .orders import OrderItem, OrderUpdate
 
-# sender domain -> shop; the country is the domain's country code
-_SHOP_DOMAIN = re.compile(r"(?i)(?:^|[@.])(lazada|shopee|aliexpress)\.(?:(co|com)\.)?([a-z]{2,3})$")
+# The shops' own domains (shopee.co.th, lazada.com.my, lazada.sg, aliexpress.com) and their subdomains; group 2 is the country.
+_SHOP_DOMAIN = re.compile(r"^(?:[a-z0-9-]+\.)*(lazada|shopee|aliexpress)\.(?:com|(?:(?:co|com)\.)?([a-z]{2}))$")
 
 # Order numbers are only taken right after an order label, so prices or phone numbers never count.
 _ORDER_LABEL = r"(?:order(?:\s*(?:number|no\.?|id))?|คำสั่งซื้อ(?:หมายเลข)?|หมายเลขคำสั่งซื้อ|pesanan|đơn hàng)"
@@ -90,16 +90,11 @@ TEMPLATES: dict[tuple[str, str], ShopTemplate] = {
 
 def detect_shop(sender: str) -> tuple[str, str] | None:
     """(shop, country) from the sender address, e.g. ('lazada', 'th'); AliExpress has no country."""
-    domain = (sender or "").rsplit("@", 1)[-1].strip().lower().rstrip(">")
-    labels = domain.split(".")
-    for i, label in enumerate(labels):
-        if label in ("lazada", "shopee", "aliexpress"):
-            rest = labels[i + 1:]
-            if label == "aliexpress":
-                return ("aliexpress", "")
-            country = rest[-1] if rest and len(rest[-1]) == 2 else ""
-            return (label, country)
-    return None
+    name, at, domain = (sender or "").strip().lower().rstrip(">").rpartition("@")
+    m = _SHOP_DOMAIN.match(domain) if name and at else None
+    if not m:
+        return None
+    return (m.group(1), "" if m.group(1) == "aliexpress" else m.group(2) or "")
 
 
 def _state(template: ShopTemplate, subject: str, text: str) -> str:
@@ -182,6 +177,9 @@ def parse_mail(msg: MailMessage) -> OrderUpdate | None:
         return None
     numbers = _order_numbers(shop, subject, text)
     tracking = _tracking_numbers(shop, subject, text)
+    if shop == "aliexpress" and tracking and not numbers:
+        # "Package 8649... is out for delivery": only the links tell which orders are in it.
+        numbers = list(msg.order_ids)
     if not numbers and not tracking:
         return None
     return OrderUpdate(

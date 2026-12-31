@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import datetime
 import imaplib
+import logging
 import re
 import socket
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .mailtext import MailMessage, parse_raw
+
+_LOGGER = logging.getLogger(__name__)
 
 DEFAULT_LABEL = "Kurir/Processed"
 KEYWORD = "$KurirDone"
@@ -94,10 +97,13 @@ class MailboxFetcher:
         except Exception:  # noqa: BLE001 - closing must never fail the run
             pass
 
-    def _select(self, client: Any, folder: str, readonly: bool) -> None:
+    def _select(self, client: Any, folder: str, readonly: bool) -> str:
+        """Open a folder. Returns its UIDVALIDITY: mail numbers only count as long as it stays the same."""
         typ, _ = client.select(_quote(folder), readonly=readonly)
         if typ != "OK":
             raise MailConnectionError(f"Folder not found: {folder}")
+        value = (client.response("UIDVALIDITY")[1] or [b""])[0] if hasattr(client, "response") else b""
+        return value.decode() if isinstance(value, bytes) else str(value or "")
 
     def _search(self, client: Any, days: int, today: datetime.date) -> list[str]:
         if self.is_gmail:
@@ -139,14 +145,18 @@ class MailboxFetcher:
         by_id: dict[str, list] = {}
         try:
             for folder in self.config.folders:
-                self._select(client, folder, readonly=True)
+                validity = self._select(client, folder, readonly=True)
                 for uid in self._search(client, days, today)[:max_per_folder]:
                     typ, data = client.uid("FETCH", uid, "(BODY.PEEK[])")
                     if typ != "OK" or not data or not isinstance(data[0], tuple):
                         continue
                     raw = data[0][1]
-                    msg = parse_raw(raw)
-                    handle = f"{folder}{_SEP}{uid}"
+                    try:
+                        msg = parse_raw(raw)
+                    except Exception as err:  # noqa: BLE001 - one unreadable mail must not stop all others
+                        _LOGGER.warning("Kurir cannot read mail %s in %s: %s", uid, folder, err)
+                        msg = MailMessage(message_id="", sender="", subject="", received="", text="")
+                    handle = f"{folder}{_SEP}{uid}{_SEP}{validity}"
                     key = msg.message_id
                     if key and key in by_id:
                         by_id[key][0] += _JOIN + handle
@@ -163,17 +173,19 @@ class MailboxFetcher:
 
     def mark_done(self, handles: list[str]) -> None:
         """Mark the given mails as processed (Gmail label or IMAP keyword)."""
-        per_folder: dict[str, list[str]] = {}
+        per_folder: dict[tuple[str, str], list[str]] = {}
         for handle in handles:
             for part in handle.split(_JOIN):
-                folder, uid = part.split(_SEP, 1)
-                per_folder.setdefault(folder, []).append(uid)
+                folder, uid, *validity = part.split(_SEP)
+                per_folder.setdefault((folder, validity[0] if validity else ""), []).append(uid)
         if not per_folder:
             return
         client = self._connect()
         try:
-            for folder, uids in per_folder.items():
-                self._select(client, folder, readonly=False)
+            for (folder, validity), uids in per_folder.items():
+                if self._select(client, folder, readonly=False) != validity and validity:
+                    # The server has numbered the folder anew: read the mails again instead of marking others.
+                    continue
                 for i in range(0, len(uids), _STORE_BATCH):
                     self._store(client, ",".join(uids[i : i + _STORE_BATCH]))
         except (OSError, imaplib.IMAP4.abort) as err:
