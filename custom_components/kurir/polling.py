@@ -8,16 +8,19 @@ from typing import Any
 
 from .const import (
     CARRIER_CAINIAO,
+    CARRIER_FLASH,
+    CARRIER_SPX,
     ORDER_FAILED_ATTEMPT,
     ORDER_OUT_FOR_DELIVERY,
     STATUS_DELIVERED,
     STATUS_FAILED_ATTEMPT,
+    STATUS_IN_TRANSIT,
     STATUS_OUT_FOR_DELIVERY,
     STATUS_RETURNED,
 )
 from .orders import Order
 
-# AliExpress parcels that are with the driver are asked this often (free, no quota).
+# Parcels that are with the driver or about to be are asked this often (free, no quota).
 FAST_POLL = timedelta(minutes=10)
 FAST_POLL_HOURS = range(7, 22)
 
@@ -40,6 +43,40 @@ def fast_cainiao(parcels: dict[str, dict[str, Any]], orders: Iterable[Order], ho
             continue
         if tn in due or status in (STATUS_OUT_FOR_DELIVERY, STATUS_FAILED_ATTEMPT):
             out.append(tn)
+    return out
+
+
+# Scans after which a Shopee Express parcel goes out within hours; the last one is the Shopee app's wording.
+_NEAR = ("Arrived at local hub", "Driver assigned", "Parcel has arrived at the last mile branch")
+
+
+def fast_spx(parcels: dict[str, dict[str, Any]], hour: int) -> list[str]:
+    """Shopee Express parcels at the local hub or with the driver."""
+    if hour not in FAST_POLL_HOURS:
+        return []
+    out: list[str] = []
+    for tn, parcel in parcels.items():
+        track = parcel.get("track") or {}
+        if parcel.get("carrier") != CARRIER_SPX:
+            continue
+        near = track.get("status") == STATUS_IN_TRANSIT and str(track.get("event") or "").startswith(_NEAR)
+        if near or track.get("status") in (STATUS_OUT_FOR_DELIVERY, STATUS_FAILED_ATTEMPT):
+            out.append(tn)
+    return out
+
+
+def maybe_spx(parcels: dict[str, dict[str, Any]]) -> list[str]:
+    """Parcels stored as Flash Express that Shopee Express may carry: inside Thailand both use "TH..." numbers.
+
+    The number does not tell which of the two it is, only Shopee Express itself does. A delivered parcel is asked once.
+    """
+    out: list[str] = []
+    for tn, parcel in parcels.items():
+        if parcel.get("carrier") != CARRIER_FLASH or not tn.startswith("TH") or parcel.get("shop") not in ("shopee", "", None):
+            continue
+        if (parcel.get("track") or {}).get("status") == STATUS_DELIVERED and parcel.get("spx_checked"):
+            continue
+        out.append(tn)
     return out
 
 

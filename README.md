@@ -8,7 +8,7 @@ Lazada · Shopee · AliExpress orders · Flash Express · Shopee Express (SPX) �
 <p align="center">
   <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS Default"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.4%2B-03a9f4" alt="Home Assistant 2025.4+">
-  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b18"></a>
+  <a href="https://github.com/mb26-dev/ha-kurir/releases"><img src="https://raw.githubusercontent.com/mb26-dev/ha-kurir/main/.github/badge-release.svg" alt="Release v1.0.0b19"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License MIT"></a>
   <a href="https://ko-fi.com/mb26dev"><img src="https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white" alt="Buy me a coffee on Ko-fi"></a>
 </p>
@@ -34,7 +34,7 @@ Shopping on Lazada, Shopee or AliExpress means your parcel travels with Flash Ex
 - **Events for automations** – `kurir_parcel_update` fires on every new scan, with status, event, place and time. Build your own phone notifications from it.
 - **Two sources, one timeline** – `kurir.import_events` merges a scan history read elsewhere (e.g. by the [Kurir Companion](https://github.com/mb26-dev/kurir-companion) app from the Shopee and Lazada apps) with the courier data. Events of both are combined without duplicates, the newest source decides the status, and while the imported data is fresh the paid eTrackings fallback is skipped for that parcel. Without the app nothing changes: Kurir keeps using the couriers and eTrackings.
 - **Add parcels from any text** – `kurir.add_from_text` finds tracking numbers in an e-mail body or a push notification and starts tracking them.
-- **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, once per update interval (default: hourly). AliExpress parcels that are out for delivery are checked every 10 minutes from 07:00 to 22:00, so that a delivery shows up sooner.
+- **No account needed** for Flash Express, Shopee Express and Cainiao (AliExpress). They are queried through their public tracking pages, once per update interval (default: hourly). AliExpress parcels that are out for delivery and Shopee Express parcels from the local hub on are checked every 10 minutes from 07:00 to 22:00, so that *out for delivery* and the delivery show up sooner. Shopee parcels inside Thailand carry `TH...` numbers like those of Flash Express; Kurir asks Shopee Express which ones are its own.
 - **Optional eTrackings key** (free plan: 50 requests/month) adds J&T, Kerry, Thailand Post, DHL eCommerce, Ninja Van, Best Express and is used as a fallback when Flash Express blocks automated requests. Kurir keeps a budget per quota period so the free plan is never exceeded, and spreads it evenly over the days left (parcels that waited longest are asked first), so the quota is not gone after one day of Flash blocking.
 - **Lovelace card included** – `custom:kurir-card`, phone friendly, follows your theme; `view: orders` shows the orders, `view: parcels` the parcels.
 - **Speaks your language** – setup, options, states, the card and the courier events are translated into English, Thai, Vietnamese, Indonesian, Malay, Simplified Chinese and German, following your Home Assistant language.

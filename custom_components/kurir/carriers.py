@@ -505,8 +505,10 @@ def find_tracking_numbers(text: str) -> list[tuple[str, str]]:
 
 
 def spx_country(tracking_number: str, default_country: str) -> str:
-    """Country of an SPX number (SPXTH..., SPXMY...), falling back to the configured one."""
+    """Country of an SPX number (SPXTH..., SPXMY..., TH... inside Thailand), falling back to the configured one."""
     tn = normalize_tracking_number(tracking_number)
+    if tn.startswith("TH"):
+        return "th"
     code = tn[3:5].lower() if tn.startswith("SPX") else ""
     return code if code in SPX_HOSTS else default_country
 

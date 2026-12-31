@@ -33,8 +33,8 @@ from .carriers import (
 from .notify_orders import EVENT_ORDER_STUCK
 from .ai_names import async_translate, naming_requests
 from .orders import Order, OrderBook, OrderUpdate, migrate_store, order_key, order_rows
-from .polling import FAST_POLL, covered_by_app, fast_cainiao
-from .quota import quota_period_end, quota_period_start
+from .polling import FAST_POLL, covered_by_app, fast_cainiao, fast_spx, maybe_spx
+from .quota import day_allows, quota_period_end, quota_period_start
 from .const import (
     CONF_AI_TASK,
     CONF_STUCK_DAYS,
@@ -349,28 +349,13 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         await self._async_save()
         self.async_update_listeners()
 
-    def _etrackings_day_quota(self) -> int:
-        """Requests allowed today: what is left of the limit, spread over the days left.
-
-        Without this, a few Flash parcels blocked for a day would use up a free
-        plan within a day or two. The quota for a day is fixed at its first use.
-        """
-        today = dt_util.now().date()
-        usage = self.etrackings_usage
-        if usage.get("day") != today.isoformat():
-            end = date.fromisoformat(self.etrackings_period_end)
-            days_left = max(1, (end - today).days)
-            left = max(0, self.etrackings_limit - int(usage.get("count", 0)))
-            usage["day"] = today.isoformat()
-            usage["day_count"] = 0
-            usage["day_quota"] = -(-left // days_left)  # ceil
-        return int(usage.get("day_quota", 0))
-
     def _etrackings_allowed(self) -> bool:
         self._etrackings_period()
         if self.etrackings_key is None or self.etrackings_usage["count"] >= self.etrackings_limit:
             return False
-        return int(self.etrackings_usage.get("day_count", 0)) < self._etrackings_day_quota()
+        return day_allows(
+            self.etrackings_usage, dt_util.now().date(), self.etrackings_limit, date.fromisoformat(self.etrackings_period_end)
+        )
 
     async def _query_etrackings(self, session: Any, tn: str, carrier: str) -> TrackResult | None:
         parcel = self.parcels[tn]
@@ -419,21 +404,63 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
 
     @callback
     def async_start_fast_poll(self) -> Any:
-        """Ask for AliExpress parcels that are with the driver more often than for the others."""
+        """Ask for parcels that are with the driver, or about to be, more often than for the others."""
         return async_track_time_interval(self.hass, self._async_fast_poll, FAST_POLL, name="Kurir fast poll")
 
     async def _async_fast_poll(self, _now: Any) -> None:
-        due = fast_cainiao(self.parcels, self.orders.orders.values(), dt_util.now().hour)
-        if not due:
+        hour = dt_util.now().hour
+        cainiao = fast_cainiao(self.parcels, self.orders.orders.values(), hour)
+        spx = fast_spx(self.parcels, hour)
+        if not cainiao and not spx:
             return
-        try:
-            results = await fetch_cainiao(async_get_clientsession(self.hass), due[:CAINIAO_MAX_BATCH])
-        except (CourierBlocked, CourierError) as err:
-            _LOGGER.debug("Fast poll failed, the hourly one goes on: %s", err)
-            return
+        session = async_get_clientsession(self.hass)
+        results: dict[str, TrackResult] = {}
+        errors: list[str] = []
+        if cainiao:
+            try:
+                results.update(await fetch_cainiao(session, cainiao[:CAINIAO_MAX_BATCH]))
+            except (CourierBlocked, CourierError) as err:
+                errors.append(str(err))
+        await self._fetch_spx(session, spx, results, errors)
+        if errors:
+            _LOGGER.debug("Fast poll failed, the hourly one goes on: %s", errors)
         if self._apply_results(results):
             await self._async_save()
             self.async_update_listeners()
+
+    async def _fetch_spx(self, session: Any, numbers: list[str], results: dict[str, TrackResult], errors: list[str]) -> None:
+        """Shopee Express: one request per parcel, on the SPX host of its country."""
+        for tn in numbers:
+            try:
+                res = await fetch_spx(session, SPX_HOSTS[spx_country(tn, self.country)], tn)
+            except (CourierBlocked, CourierError) as err:
+                errors.append(str(err))
+                continue
+            if res:
+                results[tn] = res
+
+    async def _find_spx_parcels(self, session: Any, errors: list[str]) -> dict[str, TrackResult]:
+        """Shopee's parcels inside Thailand: Shopee Express knows its own ones, the others stay with Flash Express."""
+        unclear = maybe_spx(self.parcels)
+        found: dict[str, TrackResult] = {}
+        failed: list[str] = []
+        await self._fetch_spx(session, unclear, found, failed)
+        errors.extend(failed)
+        for tn in unclear:
+            parcel = self.parcels.get(tn)
+            if parcel is None:
+                continue
+            if not failed:
+                parcel["spx_checked"] = True
+            if tn in found:
+                parcel["carrier"] = CARRIER_SPX
+                if parcel.get("track"):
+                    parcel["track"]["carrier"] = CARRIER_SPX
+        # A delivered parcel only gets its courier's name: its data is final and must not be announced again.
+        return {
+            tn: res for tn, res in found.items() if tn in self.parcels
+            and (self.parcels[tn].get("track") or {}).get("status") != STATUS_DELIVERED
+        }
 
     def _apply_results(self, results: dict[str, TrackResult]) -> bool:
         """Merge courier answers into the parcels. True when one of them has news."""
@@ -473,6 +500,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             tn: p for tn, p in self.parcels.items() if (p.get("track") or {}).get("status") != STATUS_DELIVERED
         }
 
+        results.update(await self._find_spx_parcels(session, errors))
+
         # Flash Express: one batch request for up to 20 numbers.
         flash = [tn for tn, p in open_parcels.items() if p["carrier"] == CARRIER_FLASH]
         flash_host = FLASH_HOSTS.get(self.country) or FLASH_HOSTS["th"]
@@ -501,18 +530,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             except CourierError as err:
                 errors.append(str(err))
 
-        # Shopee Express: one request per parcel, on the SPX host of its country.
-        for tn, parcel in open_parcels.items():
-            if parcel["carrier"] != CARRIER_SPX:
-                continue
-            host = SPX_HOSTS[spx_country(tn, self.country)]
-            try:
-                res = await fetch_spx(session, host, tn)
-            except (CourierBlocked, CourierError) as err:
-                errors.append(str(err))
-                continue
-            if res:
-                results[tn] = res
+        spx = [tn for tn, p in open_parcels.items() if p["carrier"] == CARRIER_SPX and tn not in results]
+        await self._fetch_spx(session, spx, results, errors)
 
         # Cainiao (AliExpress): one batch request for up to 10 numbers, no key.
         cainiao = [tn for tn, p in open_parcels.items() if p["carrier"] == CARRIER_CAINIAO]
