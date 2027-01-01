@@ -110,6 +110,8 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.companion: Any = None
         self._stuck_sent: set[str] = set()
         self.closed = False
+        # Last answer of the companion app, by shop (ISO).
+        self.app_answers: dict[str, str] = {}
 
     # ------------------------------------------------------------------ config
 
@@ -184,6 +186,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 parcel["track"] = TrackResult.from_dict(track).as_dict()
         self.etrackings_usage = stored.get("etrackings_usage", {"month": "", "count": 0})
         self._stuck_sent = set(stored.get("stuck_sent") or [])
+        self.app_answers = dict(stored.get("app_answers") or {})
 
     @callback
     def async_close(self) -> None:
@@ -200,6 +203,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 "etrackings_usage": self.etrackings_usage,
                 "order_book": self.orders.as_dict(),
                 "stuck_sent": sorted(self._stuck_sent),
+                "app_answers": self.app_answers,
             }
         )
 
@@ -309,6 +313,11 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.async_update_listeners()
         return {"added": added, "status": merged.status, "events": len(merged.events)}
 
+    async def async_app_answered(self, shop: str) -> None:
+        """Remember the answer, so that a restart of Home Assistant neither forgets the app nor repeats the sync."""
+        self.app_answers[shop] = dt_util.utcnow().isoformat()
+        await self._async_save()
+
     async def async_mark_app_seen(self, shop: str, order_numbers: list[str]) -> None:
         """The companion app has just read these orders: their parcels need no paid fallback for now."""
         now = dt_util.utcnow().isoformat()
@@ -368,6 +377,13 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.etrackings_usage.pop("day", None)
         await self._async_save()
         self.async_update_listeners()
+
+    @property
+    def etrackings_today(self) -> str:
+        """Requests used today and today's share of the quota, e.g. 1/2."""
+        # First: this starts a new count on a new day.
+        self._etrackings_allowed()
+        return f"{self.etrackings_usage.get('day_count', 0)}/{self.etrackings_usage.get('day_quota', 0)}"
 
     def _etrackings_allowed(self) -> bool:
         self._etrackings_period()

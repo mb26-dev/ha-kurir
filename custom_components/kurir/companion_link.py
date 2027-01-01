@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_time_change
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
 from .companion import ANSWER_WAIT, DISCOVER_HOURS, ORDER_TO_PARCEL, SYNC_HOURS_ALL, PendingSyncs, companion_to_updates, open_items, push_sync, push_to_update, sync_command
@@ -25,6 +26,10 @@ APP_SHOPS = ("lazada", "shopee")
 SYNC_MINUTE = 5
 PUSH_SYNC_GAP = timedelta(minutes=10)
 FAILS_FOR_ALERT = 3
+# After a restart Home Assistant does not know the tablet until it reports, and a sleeping one takes its time.
+APP_KNOWN_FOR = timedelta(days=3)
+# Time for the app to connect and to deliver a result from before the restart.
+START_WAIT = timedelta(seconds=90)
 
 
 class CompanionLink:
@@ -39,7 +44,13 @@ class CompanionLink:
         self._timers: dict[str, Any] = {}
 
     def app_present(self) -> bool:
-        return any(s.entity_id.startswith("sensor.kurir_companion_") for s in self.hass.states.async_all("sensor"))
+        if any(s.entity_id.startswith("sensor.kurir_companion_") for s in self.hass.states.async_all("sensor")):
+            return True
+        since = dt_util.utcnow() - APP_KNOWN_FOR
+        return any(at > since for shop in APP_SHOPS if (at := self._last_answer(shop)))
+
+    def _last_answer(self, shop: str) -> datetime | None:
+        return dt_util.parse_datetime(self.coordinator.app_answers.get(shop) or "")
 
     @callback
     def async_start(self) -> list[Any]:
@@ -48,7 +59,28 @@ class CompanionLink:
             self.hass.bus.async_listen(EVENT_SYNC, self._async_on_sync),
             self.hass.bus.async_listen(EVENT_PUSH, self._async_on_push),
             self._stop_timers,
+            async_at_started(self.hass, self._async_after_start),
         ]
+
+    @callback
+    def _async_after_start(self, _hass: HomeAssistant) -> None:
+        """Make up for the sync of this hour when Home Assistant was down for it or its answer got lost."""
+        now = dt_util.now()
+        due = now.replace(minute=SYNC_MINUTE, second=0, microsecond=0)
+        if now.hour not in SYNC_HOURS_ALL or now < due:
+            # Nothing missed: the hourly sync is still to come.
+            return
+
+        @callback
+        def _check(_now: Any) -> None:
+            self._timers.pop("start", None)
+            hour = dt_util.now().hour
+            for shop in APP_SHOPS:
+                answer = self._last_answer(shop)
+                if hour == due.hour and shop not in self._timers and (answer is None or answer < due):
+                    self.request_sync(shop, discover=hour in DISCOVER_HOURS)
+
+        self._timers["start"] = async_call_later(self.hass, START_WAIT, _check)
 
     @callback
     def _stop_timers(self) -> None:
@@ -126,6 +158,7 @@ class CompanionLink:
         self.pending.answered(shop)
         if cancel := self._timers.pop(shop, None):
             cancel()
+        await self.coordinator.async_app_answered(shop)
         if data.get("audio_after_sync"):
             # The shop app kept playing after the sync and keeps the tablet awake: worth a look.
             _LOGGER.warning("Kurir Companion: the %s app still played audio after a sync; tablet log: %s", shop, " / ".join(map(str, (data.get("log") or [])[-8:])))
