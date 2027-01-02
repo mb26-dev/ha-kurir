@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 import re
 from typing import Any
 
-from .carriers import find_tracking_numbers, is_reference, normalize_tracking_number
+from .carriers import PICKUP, find_tracking_numbers, is_reference, normalize_tracking_number, pickup_failed
 from .const import ORDER_FINAL
 from .mailparse import _GENERIC_STATES, _TH_STATES
 from .orders import OrderBook, OrderItem, OrderUpdate
@@ -71,7 +71,7 @@ _DAY_LINE = re.compile(r"^(?:(today|yesterday)|(\d{1,2})\s+([A-Za-z]{3})[a-z]*)$
 _CLOCK_LINE = re.compile(r"^(\d{1,2}):(\d{2})$")
 _ADS = re.compile(r"^(you may also like|recommended for you)$", re.I)
 _PICKED_UP = re.compile(r"has picked up", re.I)
-_BEFORE_PICKUP = re.compile(r"pick(?:ed)? up|preparing", re.I)
+_PREPARING = re.compile(r"preparing", re.I)
 _PLACED = re.compile(r"order is placed", re.I)
 
 
@@ -81,7 +81,9 @@ def _event_state(message: str) -> str:
         return "ordered"
     if _PICKED_UP.search(message):
         return "shipped"
-    if _BEFORE_PICKUP.search(message):
+    if pickup_failed(message) or _PREPARING.search(message):
+        return "packed"
+    if PICKUP.search(message.lower()) and classify(message) not in ("out_for_delivery", "failed_attempt", "delivered", "returned"):
         return "packed"
     return classify(message)
 
@@ -98,6 +100,8 @@ def _with_page_status(state: str, lines: list[str]) -> str:
         return "delivered"
     if status == "out for delivery":
         return state if state == "failed_attempt" else "out_for_delivery"
+    if status == "to ship" and state in ("out_for_delivery", "failed_attempt"):
+        return "packed"
     if status in _NOT_THERE_YET and state == "delivered":
         return "in_transit"
     return state

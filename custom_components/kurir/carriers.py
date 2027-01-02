@@ -288,6 +288,7 @@ SPX_EVENTS: dict[str, str] = {
     "F360": "Arrived in destination country",
     "F399": "Cleared import customs",
     "F419": "Handed to domestic courier",
+    "F430": "Arrived at hub",
     "F510": "Arrived at hub",
     "F540": "Departed hub",
     "F598": "Driver assigned",
@@ -562,9 +563,39 @@ def _thai_place(text: str) -> str:
     return ""
 
 
-def _is_failure(text: str) -> bool:
+# The courier collects from the seller. A "pickup point" is where the customer collects.
+PICKUP = re.compile(
+    r"pick(?:ed|ing)?[ -]?up(?![ -]?(?:point|location|station|shop|store|locker|cent(?:er|re)|counter|branch|kiosk|box))"
+)
+_BY_CUSTOMER = re.compile(r"\b(?:customer|recipient|buyer|consignee|receiver)\b|self[ -]?pick")
+_TH_PICKUP_FAILED = re.compile(r"เข้ารับ.*(?:ไม่สำเร็จ|ล้มเหลว)")
+_DELIVERY_FAILED = re.compile(
+    r"deliver\w*\s+(?:attempt\s+)?(?:was\s+|is\s+|has\s+)?(?:fail|unsuccessful)"
+    r"|(?:fail\w*|unsuccessful|unable to|not)\s+(?:to\s+)?deliver"
+)
+# Problems on the way, long before the door of the customer.
+_ON_THE_WAY = re.compile(r"customs|clearance|inspection|warehouse|sorting|packing|drop[ -]?off|hand over")
+
+
+def pickup_failed(text: str) -> bool:
+    """The courier could not collect the parcel from the seller."""
     low = text.lower()
-    return any(word in low for word in _FAIL_WORDS)
+    if _TH_PICKUP_FAILED.search(low):
+        return True
+    return (
+        any(word in low for word in _FAIL_WORDS)
+        and bool(PICKUP.search(low))
+        and not _DELIVERY_FAILED.search(low)
+        and not _BY_CUSTOMER.search(low)
+    )
+
+
+def _is_failure(text: str) -> bool:
+    """A failed delivery. Problems with the seller, at customs or in a warehouse are none."""
+    low = text.lower()
+    if _DELIVERY_FAILED.search(low):
+        return True
+    return any(word in low for word in _FAIL_WORDS) and not pickup_failed(text) and not _ON_THE_WAY.search(low)
 
 
 # --------------------------------------------------------------------------
@@ -613,7 +644,12 @@ def parse_spx(tracking_number: str, payload: dict[str, Any]) -> TrackResult | No
         code = record.get("tracking_code") or ""
         milestone = (record.get("milestone_name") or "").lower()
         low = text.lower()
-        if _is_failure(text):
+        # Milestone 1 is "Preparing to ship": the parcel is still with the seller. 6 is "Out for delivery".
+        step = int(record.get("milestone_code") or 0)
+        failed = any(word in low for word in _FAIL_WORDS)
+        if failed and step < 6 and (step == 1 or pickup_failed(text)):
+            name = "Pickup attempt failed"
+        elif failed and (step == 6 or _is_failure(text)):
             name = "Delivery attempt failed"
         elif milestone == "delivered" or says_delivered(record.get("tracking_name") or "") or says_delivered(record.get("buyer_description") or ""):
             name = "Delivered"
@@ -772,7 +808,10 @@ def _cainiao_event(code: str, text: str) -> str:
     if code in CAINIAO_EVENTS:
         return CAINIAO_EVENTS[code]
     low = text.lower()
-    if "FAIL" in code or _is_failure(text):
+    if (code.startswith("PU_") and "FAIL" in code) or (not code.startswith("GTMS_") and pickup_failed(text)):
+        return "Pickup attempt failed"
+    # Failures at customs or on the way are no failed delivery.
+    if not code.startswith(("WMS_", "PU_", "CC_", "CW_", "SC_", "LH_", "TD_")) and ("FAIL" in code or _is_failure(text)):
         return "Delivery attempt failed"
     if "RETURN" in code or "returned to" in low or "return to sender" in low:
         return "Returned to sender"
@@ -839,6 +878,8 @@ def parse_cainiao(payload: dict[str, Any]) -> dict[str, TrackResult]:
             status = STATUS_DELIVERED
         elif latest == "Delivery attempt failed":
             status = STATUS_FAILED_ATTEMPT
+        elif latest == "Pickup attempt failed":
+            status = STATUS_PACKED
         elif latest == "Returned to sender" or "RETURN" in top:
             status = STATUS_RETURNED
         elif latest == "Out for delivery":
@@ -895,7 +936,9 @@ def parse_etrackings(tracking_number: str, carrier: str, payload: dict[str, Any]
     for d in details[:MAX_EVENTS_STORED]:
         desc = d.get("description") or ""
         st = d.get("status") or ""
-        if _is_failure(desc):
+        if pickup_failed(desc):
+            name = "Pickup attempt failed"
+        elif _is_failure(desc):
             name = "Delivery attempt failed"
         elif st == "ON_DELIVERED":
             name = "Delivered"
@@ -922,8 +965,13 @@ def parse_etrackings(tracking_number: str, carrier: str, payload: dict[str, Any]
         events.append(TrackEvent(time=d.get("dateTime") or "", event=name, location=place))
     latest_text = (details[0].get("description") or "") if details else ""
     status = ETRACKINGS_STATUS.get(data.get("status") or "", STATUS_IN_TRANSIT if details else STATUS_PACKED)
-    if _is_failure(latest_text):
+    if pickup_failed(latest_text):
+        status = STATUS_PACKED
+    elif _is_failure(latest_text):
         status = STATUS_FAILED_ATTEMPT
+    elif status == STATUS_FAILED_ATTEMPT and not any(d.get("status") == "ON_SHIPPING" for d in details):
+        # A problem before the parcel was ever out for delivery.
+        status = STATUS_IN_TRANSIT
     result = TrackResult(tracking_number=tracking_number, carrier=carrier, status=status, source="eTrackings", events=events)
     if events:
         result.event, result.location, result.time = events[0].event, events[0].location, events[0].time
@@ -982,6 +1030,8 @@ _STATUS_RANK = {
 def status_from_text(text: str) -> str:
     """Parcel status for a free-text scan event (an imported timeline line)."""
     low = (text or "").lower()
+    if pickup_failed(low):
+        return STATUS_PACKED
     if _is_failure(low):
         return STATUS_FAILED_ATTEMPT
     if "out for delivery" in low or "will attempt to deliver" in low or "on the way to you" in low or _BEING_DELIVERED.search(low):
@@ -1031,11 +1081,12 @@ def imported_track(
     events: list[dict[str, Any]],
     status: str = "",
     source: str = "Kurir Companion",
+    tz: Any = None,
 ) -> TrackResult:
     """TrackResult from a timeline another source read (e.g. the Kurir Companion app)."""
     rows = [
         TrackEvent(
-            time=normalize_time(str(e.get("time") or "")),
+            time=normalize_time(str(e.get("time") or ""), tz),
             event=scrub_event(str(e.get("event") or "").strip()),
             location=_import_place(str(e.get("location") or "").strip()),
         )
@@ -1077,8 +1128,11 @@ def merge_tracks(old: TrackResult | None, new: TrackResult) -> TrackResult:
     events.sort(key=lambda e: (_when(e.time) or datetime.min.replace(tzinfo=UTC)), reverse=True)
     events = events[:MAX_EVENTS_STORED]
 
+    # To the minute, as above: the shop apps show no seconds.
     newest_old = _when(old.time) or _when(old.events[0].time if old.events else "")
     newest_new = _when(new.time) or _when(new.events[0].time if new.events else "")
+    newest_old = newest_old and newest_old.replace(second=0, microsecond=0)
+    newest_new = newest_new and newest_new.replace(second=0, microsecond=0)
     if STATUS_DELIVERED in (old.status, new.status):
         status = STATUS_DELIVERED
     elif newest_new and (not newest_old or newest_new > newest_old):

@@ -2,7 +2,7 @@
  * Kurir card - parcel tracking card for the Kurir integration.
  * type: custom:kurir-card
  */
-const KURIR_CARD_VERSION = "1.0.0b21";
+const KURIR_CARD_VERSION = "1.0.0b22";
 const KURIR_RETURN = "kurir-card-return";
 
 // UI texts and courier event names per language. English is the source; the
@@ -50,6 +50,7 @@ const KURIR_I18N = {
       "Cleared import customs": "Einfuhrzoll erledigt",
       "Delivered": "Zugestellt",
       "Delivery attempt failed": "Zustellversuch fehlgeschlagen",
+      "Pickup attempt failed": "Abholung beim Verkäufer fehlgeschlagen",
       "Delivery problem reported": "Zustellproblem gemeldet",
       "Departed hub": "Verteilzentrum verlassen",
       "Departed origin port": "Abgangshafen verlassen",
@@ -94,6 +95,7 @@ const KURIR_I18N = {
       "Cleared import customs": "ผ่านพิธีการศุลกากรขาเข้า",
       "Delivered": "จัดส่งสำเร็จ",
       "Delivery attempt failed": "นำส่งไม่สำเร็จ",
+      "Pickup attempt failed": "เข้ารับพัสดุไม่สำเร็จ",
       "Delivery problem reported": "แจ้งปัญหาการจัดส่ง",
       "Departed hub": "ออกจากศูนย์คัดแยก",
       "Departed origin port": "ออกจากท่าต้นทาง",
@@ -138,6 +140,7 @@ const KURIR_I18N = {
       "Cleared import customs": "Đã thông quan nhập khẩu",
       "Delivered": "Đã giao",
       "Delivery attempt failed": "Giao hàng thất bại",
+      "Pickup attempt failed": "Lấy hàng thất bại",
       "Delivery problem reported": "Báo sự cố giao hàng",
       "Departed hub": "Đã rời kho phân loại",
       "Departed origin port": "Đã rời cảng đi",
@@ -182,6 +185,7 @@ const KURIR_I18N = {
       "Cleared import customs": "Lolos bea cukai impor",
       "Delivered": "Terkirim",
       "Delivery attempt failed": "Pengantaran gagal",
+      "Pickup attempt failed": "Penjemputan gagal",
       "Delivery problem reported": "Masalah pengiriman dilaporkan",
       "Departed hub": "Berangkat dari hub",
       "Departed origin port": "Berangkat dari pelabuhan asal",
@@ -226,6 +230,7 @@ const KURIR_I18N = {
       "Cleared import customs": "Lepas kastam import",
       "Delivered": "Dihantar",
       "Delivery attempt failed": "Penghantaran gagal",
+      "Pickup attempt failed": "Kutipan gagal",
       "Delivery problem reported": "Masalah penghantaran dilaporkan",
       "Departed hub": "Berlepas dari hab",
       "Departed origin port": "Berlepas dari pelabuhan asal",
@@ -270,6 +275,7 @@ const KURIR_I18N = {
       "Cleared import customs": "进口清关完成",
       "Delivered": "已签收",
       "Delivery attempt failed": "派送失败",
+      "Pickup attempt failed": "揽收失败",
       "Delivery problem reported": "派送异常",
       "Departed hub": "离开转运中心",
       "Departed origin port": "离开始发港",
@@ -522,7 +528,8 @@ class KurirCard extends HTMLElement {
     const tiles = [
       [KURIR_LOOK.packed, count(["ordered", "packed"]), O.tiles[0]],
       [KURIR_LOOK.in_transit, count(["shipped", "in_transit"]), O.tiles[1]],
-      [KURIR_LOOK.out_for_delivery, count(["out_for_delivery", "failed_attempt"]), O.tiles[2]],
+      [KURIR_LOOK.out_for_delivery, count(["out_for_delivery"]), O.tiles[2]],
+      ...(count(["failed_attempt"]) ? [[KURIR_LOOK.failed_attempt, count(["failed_attempt"]), O.state.failed_attempt]] : []),
       [KURIR_LOOK.delivered, count(["delivered"]), O.tiles[3]],
     ]
       .map(([look, n, label]) => {
@@ -614,7 +621,7 @@ class KurirCard extends HTMLElement {
       </style>
       <ha-card>
         <div class="head">${back ? `<div class="kback" data-back="${kurirEsc(back)}" role="button" aria-label="back"><ha-icon icon="mdi:arrow-left"></ha-icon></div>` : ""}${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div></div>
-        <div class="tiles">${tiles}</div>
+        <div class="tiles"${count(["failed_attempt"]) ? ` style="grid-template-columns:repeat(5,minmax(0,1fr))"` : ""}>${tiles}</div>
         <div class="list">${items || `<div class="empty">${kurirEsc(O.empty)}</div>`}</div>
       </ha-card>`;
 
@@ -696,12 +703,19 @@ class KurirCard extends HTMLElement {
     const pipe = [
       [n(["ordered", "packed"]), KURIR_LOOK.packed.c, O.pipe[0]],
       [n(["shipped", "in_transit"]), KURIR_LOOK.in_transit.c, O.pipe[1]],
-      [n(["out_for_delivery", "failed_attempt"]), KURIR_LOOK.out_for_delivery.c, O.pipe[2]],
+      [n(["out_for_delivery"]), KURIR_LOOK.out_for_delivery.c, O.pipe[2]],
       [today.length, KURIR_LOOK.delivered.c, O.pipe[3]],
     ];
     // Pipeline: one segmented track (one segment per stage), number and label under each segment.
     const kinds = ["ordered", "transit", "delivery", "done"];
     const labels = [O.pipe[0], O.pipe[1], O.pipe[2], O.today];
+    // A failed attempt is no delivery on its way: it gets a red stage of its own, only when there is one.
+    const failed = n(["failed_attempt"]);
+    if (failed) {
+      pipe.splice(3, 0, [failed, KURIR_LOOK.failed_attempt.c, O.state.failed_attempt]);
+      kinds.splice(3, 0, "failed");
+      labels.splice(3, 0, O.state.failed_attempt);
+    }
     const zero = (p) => (p[0] ? "" : " kp-seg--zero");
     const track = pipe.map((p, i) => `<div class="kp-seg kp-seg--${kinds[i]}${zero(p)}"></div>`).join("");
     const meta = pipe
@@ -750,14 +764,15 @@ class KurirCard extends HTMLElement {
         .kopen { margin-left:auto; font-size:13px; font-weight:800; color: var(--primary-text-color); white-space:nowrap; }
         .kopen span { font-weight:600; color: var(--secondary-text-color); font-size:11px; }
         .kp-pipeline { width:100%; padding: clamp(8px, 1.8cqw, 11px) clamp(8px, 1.8cqw, 12px) clamp(7px, 1.5cqw, 9px); background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:14px; font-family: inherit; box-sizing:border-box; container-type: inline-size; }
-        .kp-track { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 0.9cqw, 7px); width:100%; padding: clamp(3px, 0.5cqw, 4px); background: rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.07); border-radius:999px; margin-bottom: clamp(6px, 1.4cqw, 9px); box-sizing:border-box; }
+        .kp-track { display:grid; grid-template-columns: repeat(${pipe.length}, minmax(0, 1fr)); gap: clamp(4px, 0.9cqw, 7px); width:100%; padding: clamp(3px, 0.5cqw, 4px); background: rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.07); border-radius:999px; margin-bottom: clamp(6px, 1.4cqw, 9px); box-sizing:border-box; }
         .kp-seg { height: clamp(12px, 2.4cqw, 18px); border-radius:999px; box-sizing:border-box; background: linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 55%), var(--kp-c); box-shadow: 0 0 10px color-mix(in srgb, var(--kp-c) 38%, transparent); }
         .kp-seg--ordered, .kp-stage--ordered { --kp-c: var(--kc-ordered); }
         .kp-seg--transit, .kp-stage--transit { --kp-c: var(--kc-transit); }
         .kp-seg--delivery, .kp-stage--delivery { --kp-c: var(--kc-delivery); }
+        .kp-seg--failed, .kp-stage--failed { --kp-c: ${KURIR_LOOK.failed_attempt.c}; }
         .kp-seg--done, .kp-stage--done { --kp-c: var(--kc-done); }
         .kp-seg--zero { background: rgba(255,255,255,0.055); border:1px dashed rgba(255,255,255,0.16); box-shadow:none; }
-        .kp-meta { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 0.9cqw, 7px); width:100%; }
+        .kp-meta { display:grid; grid-template-columns: repeat(${pipe.length}, minmax(0, 1fr)); gap: clamp(4px, 0.9cqw, 7px); width:100%; }
         .kp-stage { display:flex; flex-direction:column; align-items:center; text-align:center; min-width:0; }
         .kp-count-row { display:inline-flex; align-items:center; justify-content:center; gap:5px; margin-bottom:2px; }
         .kp-dot { display:inline-block; width: clamp(7px, 1.3cqw, 9px); height: clamp(7px, 1.3cqw, 9px); border-radius:50%; background: var(--kp-c); flex-shrink:0; box-sizing:border-box; }
@@ -783,7 +798,7 @@ class KurirCard extends HTMLElement {
       </style>
       <ha-card>
         <div class="head k">${this._ico("01_orders_box", "mdi:shopping-outline", "var(--primary-color)", "hi")}<div class="title">${kurirEsc(title)}</div><div class="kopen">${open.length} <span>${kurirEsc(O.open)}</span></div></div>
-        <div class="kp-pipeline" role="group" aria-label="${kurirEsc(title)}" style="--kc-ordered:${pipe[0][1]};--kc-transit:${pipe[1][1]};--kc-delivery:${pipe[2][1]};--kc-done:${pipe[3][1]}">${bar}</div>
+        <div class="kp-pipeline" role="group" aria-label="${kurirEsc(title)}" style="--kc-ordered:${pipe[0][1]};--kc-transit:${pipe[1][1]};--kc-delivery:${pipe[2][1]};--kc-done:${KURIR_LOOK.delivered.c}">${bar}</div>
         <div class="ktitle">${kurirEsc(O.attention)}</div>
         ${focusHtml}
         <div class="schips">${chips}</div>
@@ -800,10 +815,12 @@ class KurirCard extends HTMLElement {
     const paths = cfg.shop_paths || {};
     const all = (st.attributes.orders || []).filter((o) => (cfg.shops || []).includes(o.shop));
     const open = all.filter((o) => !["delivered", "cancelled", "returned"].includes(o.state));
-    const ofd = open.filter((o) => o.state === "out_for_delivery" || o.state === "failed_attempt").length;
+    const ofd = open.filter((o) => o.state === "out_for_delivery").length;
+    const failed = open.filter((o) => o.state === "failed_attempt").length;
     const stuck = open.filter((o) => o.stuck).length;
     const sum = [`${open.length} ${O.open}`];
     if (ofd) sum.push(`<b style="color:${KURIR_LOOK.out_for_delivery.c}">${ofd} ${kurirEsc(O.state.out_for_delivery)}</b>`);
+    if (failed) sum.push(`<b style="color:${KURIR_LOOK.failed_attempt.c}">${failed} ${kurirEsc(O.state.failed_attempt)}</b>`);
     if (stuck) sum.push(`<b style="color:${KURIR_LOOK.failed_attempt.c}">${stuck} ${kurirEsc(O.stuck)}</b>`);
     const rows = orders
       .map((o) => {

@@ -167,6 +167,11 @@ def _parse(value: str) -> datetime | None:
         return None
 
 
+# Scans that show where a parcel is, unlike "delivery details updated" or a message of the driver.
+# "Handed to domestic courier" is missing on purpose: that news from abroad comes late.
+_MOVING = re.compile(r"hub|warehouse|facility|sort|departed|arrived|handed to courier by seller|picked up", re.I)
+
+
 def _latest(a: str, b: str) -> str:
     """The later of two ISO times, whatever their zones are."""
     first, second = _parse(a), _parse(b)
@@ -177,6 +182,12 @@ def _latest(a: str, b: str) -> str:
     elif second.tzinfo is None:
         second = second.replace(tzinfo=first.tzinfo)
     return a if first >= second else b
+
+
+def _is_later(a: str, b: str, now: str) -> bool:
+    """a is at least a minute after b. A time without a zone counts as local (the zone of now)."""
+    first, second = _age(a, now), _age(b, now)
+    return first is not None and second is not None and second - first >= timedelta(minutes=1)
 
 
 def _age(value: str, now: str) -> timedelta | None:
@@ -390,6 +401,8 @@ class OrderBook:
             return
         new = next_state(order.state, proposed, shop_source=shop_source)
         if new == order.state:
+            if proposed == new and shop_source and order.state_source == "courier":
+                order.state_source = source  # the shop says so, too: its word counts from now on
             return
         order.state = new
         order.state_since = when
@@ -410,6 +423,33 @@ class OrderBook:
             done.add("")
         rest = [tn for tn in order.parcels if tn not in arrived and not is_reference(tn)]
         return any(self.parcel_states.get(tn, "") not in done for tn in rest)
+
+    def recheck(self, scans: dict[str, tuple[str, str]], now: str, failed: set[str] = frozenset()) -> list[tuple[Order, str]]:
+        """Orders whose parcel is back at a hub, or never was out for delivery.
+
+        scans: time and name of the newest event of each parcel. Everywhere else states only go forward,
+        because sources lag behind each other. Here the time of the scan proves that it is the later news.
+        What a shop said stays: only a state that came from the courier is taken back.
+        failed: parcels with a real failed attempt in their timeline; that stays until the next try.
+        """
+        changed: list[tuple[Order, str]] = []
+        for order in self.orders.values():
+            if order.state not in (ORDER_OUT_FOR_DELIVERY, ORDER_FAILED_ATTEMPT) or order.state_source != "courier":
+                continue
+            states = [self.parcel_states.get(tn) for tn in order.parcels]
+            if STATUS_OUT_FOR_DELIVERY in states or STATUS_FAILED_ATTEMPT in states:
+                continue
+            if order.state == ORDER_FAILED_ATTEMPT and failed.intersection(order.parcels):
+                continue
+            for tn, state in zip(order.parcels, states):
+                when, event = scans.get(tn, ("", ""))
+                if state == STATUS_IN_TRANSIT and _MOVING.search(event) and _is_later(when, order.state_since, now):
+                    changed.append((order, order.state))
+                    order.state, order.state_since = ORDER_IN_TRANSIT, now
+                    order.events.append({"time": now, "state": ORDER_IN_TRANSIT, "source": "courier"})
+                    del order.events[:-MAX_EVENTS]
+                    break
+        return changed
 
     def _derive_from_parcels(self, order: Order, when: str) -> None:
         if not order.parcels or order.state in ORDER_FINAL:

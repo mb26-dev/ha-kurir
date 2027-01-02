@@ -32,6 +32,7 @@ from .carriers import (
     merge_tracks,
     normalize_tracking_number,
     resolve_alias,
+    status_from_text,
     spx_country,
 )
 from .notify_orders import EVENT_ORDER_STUCK
@@ -67,6 +68,7 @@ from .const import (
     FLASH_MAX_BATCH,
     SPX_HOSTS,
     STATUS_DELIVERED,
+    STATUS_FAILED_ATTEMPT,
     STATUS_RETURNED,
     STATUS_PENDING,
     STATUS_UNKNOWN,
@@ -187,6 +189,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         self.etrackings_usage = stored.get("etrackings_usage", {"month": "", "count": 0})
         self._stuck_sent = set(stored.get("stuck_sent") or [])
         self.app_answers = dict(stored.get("app_answers") or {})
+        self.orders.recheck(*self._scans())
 
     @callback
     def async_close(self) -> None:
@@ -302,13 +305,14 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         if shop:
             self.parcels[tn]["shop"] = shop
         parcel = self.parcels[tn]
-        new = imported_track(tn, parcel["carrier"], events, status, source)
+        new = imported_track(tn, parcel["carrier"], events, status, source, dt_util.get_default_time_zone())
         old_dict = parcel.get("track") or {}
         merged = merge_tracks(self.track_of(tn), new)
         parcel["track"] = merged.as_dict()
         parcel["imported_last"] = dt_util.utcnow().isoformat()
         if old_dict.get("status") != merged.status or old_dict.get("time") != merged.time:
             self._fire_event(parcel, old_dict.get("status"), merged)
+            self._recheck_orders()
         await self._async_save()
         self.async_update_listeners()
         return {"added": added, "status": merged.status, "events": len(merged.events)}
@@ -472,6 +476,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
         if errors:
             _LOGGER.debug("Fast poll failed, the hourly one goes on: %s", errors)
         if self._apply_results(results):
+            self._recheck_orders()
             await self._async_save()
             self.async_update_listeners()
 
@@ -508,6 +513,21 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
             tn: res for tn, res in found.items() if tn in self.parcels
             and (self.parcels[tn].get("track") or {}).get("status") != STATUS_DELIVERED
         }
+
+    def _scans(self) -> tuple[dict[str, tuple[str, str]], str, set[str]]:
+        """What OrderBook.recheck needs: the newest event of each parcel, now, parcels with a failed attempt."""
+        tracks = {tn: p["track"] for tn, p in self.parcels.items() if p.get("track")}
+        newest = {tn: (t.get("time") or "", t.get("event") or "") for tn, t in tracks.items()}
+        failed = {
+            tn
+            for tn, t in tracks.items()
+            if any(status_from_text(e.get("event") or "") == STATUS_FAILED_ATTEMPT for e in t.get("events") or [])
+        }
+        return newest, dt_util.now().isoformat(), failed
+
+    def _recheck_orders(self) -> None:
+        for order, previous in self.orders.recheck(*self._scans()):
+            self._fire_order_event(order, previous, "courier")
 
     def _apply_results(self, results: dict[str, TrackResult]) -> bool:
         """Merge courier answers into the parcels. True when one of them has news."""
@@ -615,6 +635,7 @@ class KurirCoordinator(DataUpdateCoordinator[dict[str, dict[str, Any]]]):
                 results[tn] = res
 
         self._apply_results(results)
+        self._recheck_orders()
 
         self.last_errors = errors
         self._check_stuck()
